@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../features/books/book_pdf_viewer.dart';
 import '../models/book.dart';
 import '../providers/review_provider.dart';
 import '../providers/user_provider.dart';
+import 'entity_image.dart';
 import 'review_card.dart';
 
 class BookDetailsSheet extends StatefulWidget {
@@ -181,34 +183,33 @@ class _BookDetailsSheetState extends State<BookDetailsSheet>
                   controller: scrollController,
                   padding: const EdgeInsets.all(16),
                   children: [
-                    // Book Cover
+                    // Book Cover — tap to open the bundled sample PDF
                     Center(
-                      child: Container(
-                        width: MediaQuery.of(context).size.width * 0.45,
-                        height: MediaQuery.of(context).size.width * 0.6,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(12),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.1),
-                              blurRadius: 10,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
+                      child: GestureDetector(
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => BookPdfViewer(book: widget.book),
+                          ),
                         ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: Image.network(
-                            widget.book.coverImage,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => Container(
-                              color: colorScheme.surfaceContainerHighest,
-                              child: Center(
-                                child: Icon(Icons.book,
-                                    size: 64,
-                                    color: colorScheme.onSurfaceVariant),
+                        child: Container(
+                          width: MediaQuery.of(context).size.width * 0.45,
+                          height: MediaQuery.of(context).size.width * 0.6,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(12),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.1),
+                                blurRadius: 10,
+                                offset: const Offset(0, 4),
                               ),
-                            ),
+                            ],
+                          ),
+                          child: EntityImage(
+                            url: widget.book.imageUrl,
+                            width: MediaQuery.of(context).size.width * 0.45,
+                            height: MediaQuery.of(context).size.width * 0.6,
+                            fallbackIcon: Icons.book,
+                            borderRadius: BorderRadius.circular(12),
                           ),
                         ),
                       ),

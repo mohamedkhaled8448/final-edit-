@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/user_provider.dart';
-import '../home/main_screen.dart';
+import 'otp_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -33,17 +33,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     final userProvider = Provider.of<UserProvider>(context, listen: false);
-    final success = await userProvider.register(
+    final result = await userProvider.register(
       _nameController.text.trim(),
       _emailController.text.trim(),
       _passwordController.text,
     );
 
-    if (success && mounted) {
-      Navigator.pushAndRemoveUntil(
+    if (result != null && mounted) {
+      Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => MainScreen()),
-        (route) => false,
+        MaterialPageRoute(
+          builder: (_) => OtpScreen(
+            email: result.email,
+            purpose: OtpPurpose.register,
+            expiresAt: result.expiresAt,
+            otpAlreadySent: result.otpResent,
+          ),
+        ),
       );
     } else if (mounted) {
       _showError(userProvider.error ?? 'Registration failed');

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import '../features/books/book_pdf_viewer.dart';
 import '../models/book.dart';
+import 'entity_image.dart';
 
 /// A card that displays a book summary with an interactive favorite button.
 ///
@@ -82,23 +84,21 @@ class _MobileBookCardState extends State<MobileBookCard>
               // ── Book Cover ────────────────────────────────────────────────
               Stack(
                 children: [
-                  Container(
-                    width: 96,
-                    height: 128,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(8),
-                      color: colorScheme.surfaceContainerHighest,
+                  GestureDetector(
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => BookPdfViewer(book: widget.book),
+                      ),
                     ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: Image.network(
-                        widget.book.coverImage,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Center(
-                          child: Icon(Icons.book,
-                              size: 40,
-                              color: colorScheme.onSurfaceVariant),
-                        ),
+                    child: SizedBox(
+                      width: 96,
+                      height: 128,
+                      child: EntityImage(
+                        url: widget.book.imageUrl,
+                        width: 96,
+                        height: 128,
+                        fallbackIcon: Icons.book,
+                        borderRadius: BorderRadius.circular(8),
                       ),
                     ),
                   ),

@@ -5,7 +5,7 @@ class Book {
   final String isbn;
   final String category;
   final String description;
-  final String coverImage;
+  final String imageUrl;
   final int publishYear;
   int availableCopies;
   final int totalCopies;
@@ -18,7 +18,7 @@ class Book {
     required this.isbn,
     required this.category,
     required this.description,
-    required this.coverImage,
+    required this.imageUrl,
     required this.publishYear,
     required this.availableCopies,
     required this.totalCopies,
@@ -40,7 +40,7 @@ class Book {
       isbn: json['isbn']?.toString() ?? '',
       category: json['category']?.toString() ?? '',
       description: json['abstract']?.toString() ?? json['description']?.toString() ?? '',
-      coverImage: json['coverImage']?.toString() ?? '',
+      imageUrl: json['imageUrl']?.toString() ?? json['coverImage']?.toString() ?? '',
       publishYear: int.tryParse(json['publish_year']?.toString() ?? '') ?? (json['publishYear'] as num?)?.toInt() ?? 0,
       availableCopies: (json['availableCopies'] as num?)?.toInt() ?? (json['countInStock'] as num?)?.toInt() ?? 0,
       totalCopies: (json['totalCopies'] as num?)?.toInt() ?? (json['copies'] as num?)?.toInt() ?? 0,
@@ -56,7 +56,7 @@ class Book {
       'isbn': isbn,
       'category': category,
       'description': description,
-      'coverImage': coverImage,
+      'imageUrl': imageUrl,
       'publishYear': publishYear,
       'availableCopies': availableCopies,
       'totalCopies': totalCopies,
