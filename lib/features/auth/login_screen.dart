@@ -1,9 +1,12 @@
 // lib/features/auth/login_screen.dart
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../core/api/api_service.dart';
 import '../../core/locale/app_strings.dart';
 import '../../providers/user_provider.dart';
 import '../home/main_screen.dart';
+import 'forgot_password_screen.dart';
+import 'otp_screen.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -30,19 +33,35 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
     final userProvider = Provider.of<UserProvider>(context, listen: false);
-    final success = await userProvider.login(
-      _emailController.text.trim(),
-      _passwordController.text,
-    );
-
-    if (success && context.mounted) {
-      Navigator.pushAndRemoveUntil(
-        context,
-        MaterialPageRoute(builder: (_) => MainScreen()),
-        (route) => false,
+    try {
+      final success = await userProvider.login(
+        _emailController.text.trim(),
+        _passwordController.text,
       );
-    } else if (mounted) {
-      _showError(userProvider.error ?? 'Login failed');
+      if (success && context.mounted) {
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (_) => MainScreen()),
+          (route) => false,
+        );
+      } else if (mounted) {
+        _showError(userProvider.error ?? 'Login failed');
+      }
+    } on AccountNotActivatedException catch (e) {
+      if (!mounted) return;
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => OtpScreen(
+            email: e.email,
+            purpose: OtpPurpose.register,
+            otpAlreadySent: e.otpResent,
+            expiresAt: e.remainingSeconds != null
+                ? DateTime.now().add(Duration(seconds: e.remainingSeconds!))
+                : null,
+          ),
+        ),
+      );
     }
   }
 
@@ -149,7 +168,22 @@ class _LoginScreenState extends State<LoginScreen> {
                     );
                   },
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const ForgotPasswordScreen(),
+                        ),
+                      );
+                    },
+                    child: const Text('Forgot password?'),
+                  ),
+                ),
+                const SizedBox(height: 8),
                 TextButton(
                   onPressed: () {
                     Navigator.push(

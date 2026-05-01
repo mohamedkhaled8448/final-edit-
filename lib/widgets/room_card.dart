@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/room.dart';
+import 'entity_image.dart';
 
 class RoomCard extends StatelessWidget {
   final Room room;
@@ -26,15 +27,12 @@ class RoomCard extends StatelessWidget {
             children: [
               AspectRatio(
                 aspectRatio: 16 / 9,
-                child: Image.network(
-                  room.imageUrl,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => Container(
-                    color: colorScheme.surfaceContainerHighest,
-                    child: Center(
-                      child: Icon(Icons.meeting_room,
-                          size: 48, color: colorScheme.onSurfaceVariant),
-                    ),
+                child: LayoutBuilder(
+                  builder: (context, constraints) => EntityImage(
+                    url: room.imageUrl,
+                    width: constraints.maxWidth,
+                    height: constraints.maxHeight,
+                    fallbackIcon: Icons.meeting_room,
                   ),
                 ),
               ),

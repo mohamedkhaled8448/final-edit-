@@ -21,9 +21,64 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
+/// Thrown on login when the student account exists but isActive=false.
+/// Callers should route to the OTP screen for purpose='register'.
+class AccountNotActivatedException implements Exception {
+  final String email;
+  final bool otpResent;
+  final int? remainingSeconds;
+  AccountNotActivatedException({
+    required this.email,
+    required this.otpResent,
+    this.remainingSeconds,
+  });
+  @override
+  String toString() => 'Account not activated';
+}
+
+/// Thrown on resend/forgot when a valid OTP already exists.
+class OtpRateLimitedException implements Exception {
+  final int remainingSeconds;
+  OtpRateLimitedException(this.remainingSeconds);
+  @override
+  String toString() =>
+      'A valid code was already sent. Try again in $remainingSeconds s.';
+}
+
+/// Thrown on verify when the code is wrong, expired, or exhausted.
+class OtpVerifyException implements Exception {
+  final String code; // 'invalid' | 'expired' | 'exhausted'
+  final String message;
+  final int? attemptsRemaining;
+  OtpVerifyException({
+    required this.code,
+    required this.message,
+    this.attemptsRemaining,
+  });
+  @override
+  String toString() => message;
+}
+
+/// Outcome of POST /User/register — no session token yet.
+class RegisterResult {
+  final String email;
+  final DateTime? expiresAt;
+  final bool otpResent;
+  RegisterResult({
+    required this.email,
+    required this.expiresAt,
+    required this.otpResent,
+  });
+}
+
 class ApiService {
   static const String baseUrl =
-      'https://graduation-project-one-xi.vercel.app/api';
+      'http://localhost:5050/api';
+
+  /// Host origin (baseUrl without the /api suffix) — used to resolve relative
+  /// image paths like "/static/rooms/foo.jpg" returned by the backend.
+  static String get hostUrl =>
+      baseUrl.endsWith('/api') ? baseUrl.substring(0, baseUrl.length - 4) : baseUrl;
 
   static const Duration timeout = Duration(seconds: 15);
 
@@ -160,41 +215,37 @@ class ApiService {
       String email, String password) async {
     final url = Uri.parse('$baseUrl/User/login');
 
-    print("🔐 LOGIN START");
-
     final response = await http
         .post(
           url,
           headers: headers,
-          body: jsonEncode({
-            "email": email,
-            "password": password,
-          }),
+          body: jsonEncode({"email": email, "password": password}),
         )
         .timeout(timeout);
-
-    print("📥 LOGIN STATUS: ${response.statusCode}");
-    print("📥 LOGIN BODY: ${response.body}");
 
     final data = jsonDecode(response.body);
 
     if (response.statusCode == 200) {
       final token = data['token'];
       final user = data['user'];
-
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('auth_token', token);
-
-      print("🔥 TOKEN SAVED: $token");
-
       return {"token": token, "user": user};
-    } else {
-      throw Exception(data['message'] ?? 'Login failed');
     }
+
+    if (response.statusCode == 403 && data['code'] == 'needs_activation') {
+      throw AccountNotActivatedException(
+        email: (data['email'] ?? email).toString(),
+        otpResent: data['otpResent'] == true,
+        remainingSeconds: (data['remainingSeconds'] as num?)?.toInt(),
+      );
+    }
+
+    throw Exception(data['message'] ?? 'Login failed');
   }
 
 // ================= REGISTER =================
-  static Future<Map<String, dynamic>> register(
+  static Future<RegisterResult> register(
       String name, String email, String password) async {
     final url = Uri.parse('$baseUrl/User/register');
 
@@ -212,19 +263,149 @@ class ApiService {
 
     final data = jsonDecode(response.body);
 
-    if (response.statusCode == 201 || response.statusCode == 200) {
-      final token = data['token'];
-      final user = data['user'];
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      return RegisterResult(
+        email: (data['email'] ?? email).toString(),
+        expiresAt: data['expiresAt'] != null
+            ? DateTime.tryParse(data['expiresAt'].toString())
+            : null,
+        otpResent: data['otpResent'] == true,
+      );
+    }
 
+    throw Exception(data['message'] ?? 'Registration failed');
+  }
+
+// ================= OTP =================
+  /// Verify a registration OTP. Activates the account and saves the returned
+  /// session token. Returns the `user` map from the server.
+  static Future<Map<String, dynamic>> verifyOtpRegister({
+    required String email,
+    required String code,
+  }) async {
+    final data = await _postOtpVerify(email: email, code: code, purpose: 'register');
+    final token = data['token'];
+    if (token is String && token.isNotEmpty) {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('auth_token', token);
-
-      print("🔥 TOKEN SAVED: $token");
-
-      return {"token": token, "user": user};
-    } else {
-      throw Exception(data['message'] ?? 'Registration failed');
     }
+    return Map<String, dynamic>.from(data['user'] as Map);
+  }
+
+  /// Verify a password-reset OTP. Returns the short-lived reset token that
+  /// the caller must pass to [resetPassword].
+  static Future<String> verifyOtpReset({
+    required String email,
+    required String code,
+  }) async {
+    final data = await _postOtpVerify(
+      email: email,
+      code: code,
+      purpose: 'reset-password',
+    );
+    return data['resetToken'] as String;
+  }
+
+  static Future<Map<String, dynamic>> _postOtpVerify({
+    required String email,
+    required String code,
+    required String purpose,
+  }) async {
+    final url = Uri.parse('$baseUrl/User/verify-otp');
+    final response = await http
+        .post(
+          url,
+          headers: headers,
+          body: jsonEncode({
+            'email': email,
+            'code': code,
+            'purpose': purpose,
+          }),
+        )
+        .timeout(timeout);
+    final data = jsonDecode(response.body);
+    if (response.statusCode == 200) return Map<String, dynamic>.from(data);
+    if (response.statusCode == 400 && data['code'] == 'invalid') {
+      throw OtpVerifyException(
+        code: 'invalid',
+        message: data['message']?.toString() ?? 'Wrong code',
+        attemptsRemaining: (data['attemptsRemaining'] as num?)?.toInt(),
+      );
+    }
+    if (response.statusCode == 410) {
+      throw OtpVerifyException(code: 'expired', message: 'Code expired');
+    }
+    if (response.statusCode == 429) {
+      throw OtpVerifyException(code: 'exhausted', message: 'Too many attempts');
+    }
+    throw Exception(data['message'] ?? 'Verification failed');
+  }
+
+  /// Resend an OTP. Throws [OtpRateLimitedException] if a valid code still
+  /// exists for (email, purpose).
+  static Future<DateTime?> resendOtp({
+    required String email,
+    required String purpose,
+  }) async {
+    final url = Uri.parse('$baseUrl/User/resend-otp');
+    final response = await http
+        .post(
+          url,
+          headers: headers,
+          body: jsonEncode({'email': email, 'purpose': purpose}),
+        )
+        .timeout(timeout);
+    final data = jsonDecode(response.body);
+    if (response.statusCode == 200) {
+      return data['expiresAt'] != null
+          ? DateTime.tryParse(data['expiresAt'].toString())
+          : null;
+    }
+    if (response.statusCode == 429 && data['code'] == 'rate_limited') {
+      throw OtpRateLimitedException(
+        (data['remainingSeconds'] as num?)?.toInt() ?? 0,
+      );
+    }
+    throw Exception(data['message'] ?? 'Could not resend code');
+  }
+
+  /// Kick off a password-reset flow. Always returns 200 from the server
+  /// (neutral response to avoid user enumeration).
+  static Future<void> forgotPassword(String email) async {
+    final url = Uri.parse('$baseUrl/User/forgot-password');
+    final response = await http
+        .post(url, headers: headers, body: jsonEncode({'email': email}))
+        .timeout(timeout);
+    if (response.statusCode == 200) return;
+    if (response.statusCode == 429) {
+      final data = jsonDecode(response.body);
+      throw OtpRateLimitedException(
+        (data['remainingSeconds'] as num?)?.toInt() ?? 0,
+      );
+    }
+    final data = jsonDecode(response.body);
+    throw Exception(data['message'] ?? 'Could not start reset');
+  }
+
+  /// Finish a password-reset flow. [resetToken] comes from [verifyOtpReset].
+  static Future<void> resetPassword({
+    required String resetToken,
+    required String newPassword,
+  }) async {
+    final url = Uri.parse('$baseUrl/User/reset-password');
+    final response = await http
+        .post(
+          url,
+          headers: headers,
+          body: jsonEncode({
+            'resetToken': resetToken,
+            'newPassword': newPassword,
+          }),
+        )
+        .timeout(timeout);
+    if (response.statusCode == 200) return;
+    final data = jsonDecode(response.body);
+    throw Exception(data['message'] ?? 'Password reset failed');
   }
 
 // ================= GET CURRENT USER =================

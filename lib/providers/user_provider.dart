@@ -47,6 +47,9 @@ class UserProvider extends ChangeNotifier {
   }
 
 // ================= LOGIN =================
+  /// Returns true on success. Throws [AccountNotActivatedException] when the
+  /// student needs to verify their email; callers should route to the OTP
+  /// screen in that case.
   Future<bool> login(String email, String password) async {
     isLoading = true;
     error = null;
@@ -54,15 +57,13 @@ class UserProvider extends ChangeNotifier {
 
     try {
       final result = await ApiService.login(email, password);
-
       _user = User.fromJson(result['user']);
-
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('user', jsonEncode(_user!.toJson()));
-
       return true;
+    } on AccountNotActivatedException {
+      rethrow; // UI handles routing to OTP screen
     } catch (e) {
-      print("❌ LOGIN ERROR: $e");
       error = e.toString().replaceFirst('Exception: ', '');
       return false;
     } finally {
@@ -72,22 +73,39 @@ class UserProvider extends ChangeNotifier {
   }
 
 // ================= REGISTER =================
-  Future<bool> register(String name, String email, String password) async {
+  /// Registers a new student account and triggers an activation OTP. The
+  /// returned [RegisterResult] tells the caller which email to send to the
+  /// OTP screen and whether a fresh code was issued. Returns null on error.
+  Future<RegisterResult?> register(
+      String name, String email, String password) async {
     isLoading = true;
     error = null;
     notifyListeners();
 
     try {
-      final result = await ApiService.register(name, email, password);
+      return await ApiService.register(name, email, password);
+    } catch (e) {
+      error = e.toString().replaceFirst('Exception: ', '');
+      return null;
+    } finally {
+      isLoading = false;
+      notifyListeners();
+    }
+  }
 
-      _user = User.fromJson(result['user']);
-
+// ================= COMPLETE OTP REGISTRATION =================
+  /// Final step of signup: verify the OTP and log the user in.
+  Future<bool> completeRegistration(String email, String code) async {
+    isLoading = true;
+    error = null;
+    notifyListeners();
+    try {
+      final userJson = await ApiService.verifyOtpRegister(email: email, code: code);
+      _user = User.fromJson(userJson);
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('user', jsonEncode(_user!.toJson()));
-
       return true;
     } catch (e) {
-      print("❌ REGISTER ERROR: $e");
       error = e.toString().replaceFirst('Exception: ', '');
       return false;
     } finally {
