@@ -1,5 +1,5 @@
 name: city_library
-description: A city library mobile application
+description: A Kitab Hub mobile application
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -31,3 +31,4 @@ flutter:
   uses-material-design: true
   assets:
     - assets/pdfs/
+    - assets/images/

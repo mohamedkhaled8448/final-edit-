@@ -117,13 +117,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     prefixIcon: Icon(Icons.email),
                   ),
                   validator: (value) {
-                    final email = value?.trim() ?? "";
+                    final email = value?.trim().toLowerCase() ?? "";
                     if (email.isEmpty) return "البريد الإلكتروني مطلوب";
-                    if (!email.endsWith('@mti.edu.eg')) {
-                      return "يجب التسجيل باستخدام البريد الجامعي @mti.edu.eg فقط";
+                    final atIdx = email.lastIndexOf('@');
+                    if (atIdx <= 0) return "البريد الإلكتروني غير صحيح";
+                    final domain = email.substring(atIdx + 1);
+                    final isUniDomain =
+                        domain == 'mti.edu.eg' || domain.endsWith('.mti.edu.eg');
+                    if (!isUniDomain) {
+                      return "يجب التسجيل باستخدام البريد الجامعي mti.edu.eg فقط";
                     }
-                    final localPart = email.split('@')[0];
-                    if (localPart.isEmpty) return "البريد الإلكتروني غير صحيح";
                     return null;
                   },
                 ),

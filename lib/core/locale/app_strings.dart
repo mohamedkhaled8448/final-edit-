@@ -11,7 +11,7 @@ class S {
   String _t(String en, String ar) => _ar ? ar : en;
 
   // App
-  String get appTitle => _t('City Library', 'مكتبة المدينة');
+  String get appTitle => _t('Kitab Hub', 'كتاب هَب');
 
   // Auth
   String get welcomeBack => _t('Welcome Back', 'مرحبا بعودتك');
