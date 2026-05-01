@@ -73,7 +73,7 @@ class RegisterResult {
 
 class ApiService {
   static const String baseUrl =
-      'http://localhost:5050/api';
+      'https://graduation-project-one-xi.vercel.app/api';
 
   /// Host origin (baseUrl without the /api suffix) — used to resolve relative
   /// image paths like "/static/rooms/foo.jpg" returned by the backend.
