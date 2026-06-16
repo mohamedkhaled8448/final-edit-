@@ -50,9 +50,18 @@ class EntityImage extends StatelessWidget {
         cacheWidth: cacheW,
         cacheHeight: cacheH,
         gaplessPlayback: true,
+        frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+          if (wasSynchronouslyLoaded) return child;
+          return AnimatedOpacity(
+            opacity: frame == null ? 0.0 : 1.0,
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeOut,
+            child: child,
+          );
+        },
         loadingBuilder: (context, child, progress) {
           if (progress == null) return child;
-          return _placeholder(context);
+          return _ShimmerPlaceholder(width: width, height: height);
         },
         errorBuilder: (context, error, stackTrace) {
           if (kDebugMode) debugPrint('EntityImage error for $resolved: $error');
@@ -67,22 +76,85 @@ class EntityImage extends StatelessWidget {
     return image;
   }
 
-  Widget _placeholder(BuildContext context) {
+  Widget _fallback(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    
     return Container(
       width: width,
       height: height,
-      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: isDark 
+              ? [const Color(0xFF1E293B), const Color(0xFF0F172A)]
+              : [const Color(0xFFF1F5F9), const Color(0xFFE2E8F0)],
+        ),
+      ),
+      alignment: Alignment.center,
+      child: Icon(
+        fallbackIcon,
+        size: width != null ? width! * 0.35 : 40,
+        color: isDark ? const Color(0xFF475569) : const Color(0xFF94A3B8),
+      ),
     );
   }
+}
 
-  Widget _fallback(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      width: width,
-      height: height,
-      color: scheme.surfaceContainerHighest,
-      alignment: Alignment.center,
-      child: Icon(fallbackIcon, size: 40, color: scheme.onSurfaceVariant),
+class _ShimmerPlaceholder extends StatefulWidget {
+  final double? width;
+  final double? height;
+  const _ShimmerPlaceholder({this.width, this.height});
+
+  @override
+  State<_ShimmerPlaceholder> createState() => _ShimmerPlaceholderState();
+}
+
+class _ShimmerPlaceholderState extends State<_ShimmerPlaceholder> with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final baseColor = isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0);
+    final highlightColor = isDark ? const Color(0xFF334155) : const Color(0xFFF1F5F9);
+
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        return Container(
+          width: widget.width,
+          height: widget.height,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                baseColor,
+                Color.lerp(baseColor, highlightColor, _controller.value)!,
+                baseColor,
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

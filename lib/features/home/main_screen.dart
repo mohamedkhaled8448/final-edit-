@@ -1,4 +1,3 @@
-// lib/features/home/main_screen.dart
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -166,7 +165,7 @@ class _MainScreenState extends State<MainScreen> {
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) => _BorrowDatePicker(bookTitle: book.title),
     );
@@ -277,7 +276,7 @@ class _MainScreenState extends State<MainScreen> {
               content: Row(
                 children: [
                   Icon(
-                    wasFavorite ? Icons.star_border : Icons.star,
+                    wasFavorite ? Icons.star_border_rounded : Icons.star_rounded,
                     color: Colors.white,
                     size: 18,
                   ),
@@ -327,25 +326,19 @@ class _MainScreenState extends State<MainScreen> {
           children: [
             Icon(Icons.wifi_off_rounded,
                 size: 64,
-                color: Theme.of(context)
-                    .colorScheme
-                    .onSurface
-                    .withValues(alpha: 0.4)),
+                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.4)),
             const SizedBox(height: 16),
             Text(
               _loadError!,
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: Theme.of(context)
-                    .colorScheme
-                    .onSurface
-                    .withValues(alpha: 0.6),
+                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 20),
             ElevatedButton.icon(
               onPressed: _loadBooks,
-              icon: const Icon(Icons.refresh),
+              icon: const Icon(Icons.refresh_rounded),
               label: const Text('Retry'),
             ),
           ],
@@ -405,48 +398,75 @@ class _MainScreenState extends State<MainScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Scaffold(
       body: _buildBody(),
       floatingActionButton: (_isLoading || _loadError != null)
           ? null
-          : FloatingActionButton(
-              onPressed: () => Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => const ChatScreen())),
-              tooltip: 'Library Assistant',
-              child: const Icon(Icons.smart_toy),
+          : Container(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: colorScheme.primary.withOpacity(0.3),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: FloatingActionButton(
+                onPressed: () => Navigator.push(context,
+                    MaterialPageRoute(builder: (_) => const ChatScreen())),
+                tooltip: 'Library Assistant',
+                child: const Icon(Icons.forum_rounded),
+              ),
             ),
       bottomNavigationBar: (_isLoading || _loadError != null)
           ? null
-          : BottomNavigationBar(
-              currentIndex: _currentIndex,
-              onTap: (index) => setState(() => _currentIndex = index),
-              type: BottomNavigationBarType.fixed,
-              items: [
-                BottomNavigationBarItem(
-                  icon: const Icon(Icons.home_outlined),
-                  activeIcon: const Icon(Icons.home),
-                  label: S.of(context).home,
-                ),
-                BottomNavigationBarItem(
-                  icon: const Icon(Icons.search),
-                  label: S.of(context).search,
-                ),
-                BottomNavigationBarItem(
-                  icon: const Icon(Icons.book_outlined),
-                  activeIcon: const Icon(Icons.book),
-                  label: S.of(context).myBooks,
-                ),
-                BottomNavigationBarItem(
-                  icon: const Icon(Icons.meeting_room_outlined),
-                  activeIcon: const Icon(Icons.meeting_room),
-                  label: S.of(context).rooms,
-                ),
-                BottomNavigationBarItem(
-                  icon: const Icon(Icons.person_outline),
-                  activeIcon: const Icon(Icons.person),
-                  label: S.of(context).profile,
-                ),
-              ],
+          : Container(
+              decoration: BoxDecoration(
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(isDark ? 0.4 : 0.06),
+                    blurRadius: 16,
+                    offset: const Offset(0, -4),
+                  ),
+                ],
+              ),
+              child: BottomNavigationBar(
+                currentIndex: _currentIndex,
+                onTap: (index) => setState(() => _currentIndex = index),
+                type: BottomNavigationBarType.fixed,
+                items: [
+                  BottomNavigationBarItem(
+                    icon: const Icon(Icons.home_outlined),
+                    activeIcon: const Icon(Icons.home_rounded),
+                    label: S.of(context).home,
+                  ),
+                  BottomNavigationBarItem(
+                    icon: const Icon(Icons.search_rounded),
+                    activeIcon: const Icon(Icons.search_rounded),
+                    label: S.of(context).search,
+                  ),
+                  BottomNavigationBarItem(
+                    icon: const Icon(Icons.bookmark_outline_rounded),
+                    activeIcon: const Icon(Icons.bookmark_rounded),
+                    label: S.of(context).myBooks,
+                  ),
+                  BottomNavigationBarItem(
+                    icon: const Icon(Icons.meeting_room_outlined),
+                    activeIcon: const Icon(Icons.meeting_room_rounded),
+                    label: S.of(context).rooms,
+                  ),
+                  BottomNavigationBarItem(
+                    icon: const Icon(Icons.person_outline_rounded),
+                    activeIcon: const Icon(Icons.person_rounded),
+                    label: S.of(context).profile,
+                  ),
+                ],
+              ),
             ),
     );
   }
@@ -466,24 +486,60 @@ class _BorrowDatePickerState extends State<_BorrowDatePicker> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    final colorScheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF0F172A) : Colors.white,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      ),
       padding: EdgeInsets.only(
-        left: 16, right: 16, top: 24,
+        left: 20, right: 20, top: 12,
         bottom: MediaQuery.of(context).viewInsets.bottom + 24,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Borrow "${widget.bookTitle}"',
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 24),
+          // Drag handle
+          Center(
+            child: Container(
+              margin: const EdgeInsets.only(bottom: 20),
+              width: 44,
+              height: 4,
+              decoration: BoxDecoration(
+                color: colorScheme.onSurface.withOpacity(0.15),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+          Text(
+            'Borrow "${widget.bookTitle}"',
+            style: TextStyle(
+              fontSize: 18, 
+              fontWeight: FontWeight.bold,
+              color: colorScheme.onSurface,
+              letterSpacing: -0.5,
+            ),
+          ),
+          const SizedBox(height: 20),
+          
           ListTile(
-            title: const Text('From'),
-            subtitle: Text(DateFormat('MMM d, yyyy').format(_fromDate)),
-            trailing: const Icon(Icons.calendar_today),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-            tileColor: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+            title: Text(
+              'From',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: colorScheme.onSurface.withOpacity(0.5)),
+            ),
+            subtitle: Text(
+              DateFormat('MMM d, yyyy').format(_fromDate),
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: colorScheme.onSurface),
+            ),
+            trailing: Icon(Icons.calendar_today_rounded, size: 18, color: colorScheme.primary),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(color: isDark ? const Color(0xFF2E3856) : const Color(0xFFE2E8F0)),
+            ),
+            tileColor: isDark ? const Color(0xFF1E2640) : const Color(0xFFF8FAFC),
             onTap: () async {
               final date = await showDatePicker(
                 context: context,
@@ -494,13 +550,22 @@ class _BorrowDatePickerState extends State<_BorrowDatePicker> {
               if (date != null) setState(() => _fromDate = date);
             },
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           ListTile(
-            title: const Text('Return by'),
-            subtitle: Text(DateFormat('MMM d, yyyy').format(_toDate)),
-            trailing: const Icon(Icons.calendar_today),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-            tileColor: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+            title: Text(
+              'Return by',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: colorScheme.onSurface.withOpacity(0.5)),
+            ),
+            subtitle: Text(
+              DateFormat('MMM d, yyyy').format(_toDate),
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: colorScheme.onSurface),
+            ),
+            trailing: Icon(Icons.calendar_today_rounded, size: 18, color: colorScheme.primary),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(color: isDark ? const Color(0xFF2E3856) : const Color(0xFFE2E8F0)),
+            ),
+            tileColor: isDark ? const Color(0xFF1E2640) : const Color(0xFFF8FAFC),
             onTap: () async {
               final date = await showDatePicker(
                 context: context,
@@ -512,10 +577,17 @@ class _BorrowDatePickerState extends State<_BorrowDatePicker> {
             },
           ),
           const SizedBox(height: 24),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(context, {'from': _fromDate, 'to': _toDate}),
-            style: ElevatedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16)),
-            child: const Text('Submit Borrow Request'),
+          SizedBox(
+            height: 50,
+            child: ElevatedButton(
+              onPressed: () => Navigator.pop(context, {'from': _fromDate, 'to': _toDate}),
+              style: ElevatedButton.styleFrom(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: const Text('Submit Borrow Request', style: TextStyle(fontWeight: FontWeight.bold)),
+            ),
           ),
         ],
       ),

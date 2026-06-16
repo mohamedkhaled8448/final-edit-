@@ -64,54 +64,7 @@ class _SearchTabState extends State<SearchTab> {
           Navigator.pop(context);
           widget.onCheckout(book);
         },
-        // Wrap so the sheet's internal state drives the animation,
-        // and the parent state is updated via onToggleFavorite.
         onToggleFavorite: () => widget.onToggleFavorite(book.id),
-      ),
-    );
-  }
-
-  void _showCategoryFilter() {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => DraggableScrollableSheet(
-        initialChildSize: 0.5,
-        minChildSize: 0.3,
-        maxChildSize: 0.8,
-        expand: false,
-        builder: (context, scrollController) => Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Filter by Category',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 16),
-              Expanded(
-                child: SingleChildScrollView(
-                  controller: scrollController,
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: _categories.map((category) {
-                      return FilterChip(
-                        label: Text(category),
-                        selected: category == _selectedCategory,
-                        onSelected: (_) {
-                          setState(() => _selectedCategory = category);
-                          Navigator.pop(context);
-                        },
-                      );
-                    }).toList(),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
@@ -119,70 +72,125 @@ class _SearchTabState extends State<SearchTab> {
   @override
   Widget build(BuildContext context) {
     final filtered = _filteredBooks;
+    final colorScheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Search Books'),
+        title: const Text(
+          'Search Books',
+          style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: -0.5),
+        ),
         actions: [
           IconButton(
             onPressed: widget.onRefresh,
-            icon: const Icon(Icons.refresh_rounded),
+            icon: const Icon(Icons.refresh_rounded, size: 20),
             tooltip: 'Refresh',
           ),
         ],
       ),
       body: Column(
         children: [
+          // Search & Filter Header
           Container(
-            color: Theme.of(context).appBarTheme.backgroundColor,
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            color: Colors.transparent,
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
             child: Column(
               children: [
                 TextField(
-                  onChanged: (value) =>
-                      setState(() => _searchQuery = value),
+                  onChanged: (value) => setState(() => _searchQuery = value),
                   decoration: InputDecoration(
-                    hintText: 'Search books, authors...',
-                    prefixIcon: const Icon(Icons.search),
+                    hintText: 'Search books, authors, ISBN...',
+                    prefixIcon: Icon(Icons.search_rounded, size: 20, color: colorScheme.primary.withOpacity(0.7)),
                     suffixIcon: _searchQuery.isNotEmpty
                         ? IconButton(
-                            icon: const Icon(Icons.clear),
-                            onPressed: () =>
-                                setState(() => _searchQuery = ''),
+                            icon: const Icon(Icons.clear_rounded, size: 20),
+                            onPressed: () => setState(() => _searchQuery = ''),
                           )
                         : null,
                   ),
                 ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Flexible(
-                      child: OutlinedButton.icon(
-                        onPressed: _showCategoryFilter,
-                        icon: const Icon(Icons.filter_list, size: 18),
-                        label: Text(
-                          'Category: $_selectedCategory',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+              ],
+            ),
+          ),
+          
+          // Horizontal scrolling row of categories (Pills style)
+          SizedBox(
+            height: 38,
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              itemCount: _categories.length,
+              itemBuilder: (context, index) {
+                final category = _categories[index];
+                final isSelected = category == _selectedCategory;
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ChoiceChip(
+                    label: Text(category),
+                    selected: isSelected,
+                    onSelected: (selected) {
+                      if (selected) {
+                        setState(() => _selectedCategory = category);
+                      }
+                    },
+                    backgroundColor: isDark ? const Color(0xFF1E2640) : const Color(0xFFF1F5F9),
+                    selectedColor: colorScheme.primary,
+                    labelStyle: TextStyle(
+                      color: isSelected 
+                          ? Colors.white 
+                          : colorScheme.onSurface.withOpacity(0.7),
+                      fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                      fontSize: 13,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      side: BorderSide(
+                        color: isSelected 
+                            ? Colors.transparent 
+                            : (isDark ? const Color(0xFF2E3856) : const Color(0xFFE2E8F0)),
+                        width: 0.8,
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Text(
-                      '${filtered.length} results',
-                      style: TextStyle(
-                        color: Theme.of(context)
-                            .colorScheme
-                            .onSurface
-                            .withValues(alpha: 0.6),
-                        fontSize: 14,
-                      ),
-                    ),
-                  ],
+                    showCheckmark: false,
+                  ),
+                );
+              },
+            ),
+          ),
+          
+          const SizedBox(height: 12),
+          
+          // Results count
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Results',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    color: colorScheme.onSurface.withOpacity(0.55),
+                  ),
+                ),
+                Text(
+                  '${filtered.length} books found',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: colorScheme.primary,
+                  ),
                 ),
               ],
             ),
           ),
+          
+          const SizedBox(height: 8),
+          
+          // Book Cards List
           Expanded(
             child: RefreshIndicator(
               onRefresh: widget.onRefresh,
@@ -190,61 +198,70 @@ class _SearchTabState extends State<SearchTab> {
                   ? ListView(
                       children: [
                         SizedBox(
-                          height: MediaQuery.of(context).size.height * 0.5,
+                          height: MediaQuery.of(context).size.height * 0.45,
                           child: Center(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Icons.search_off,
-                                  size: 64,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurface
-                                      .withValues(alpha: 0.3),
-                                ),
-                                const SizedBox(height: 16),
-                                Text(
-                                  'No books found',
-                                  style: TextStyle(
-                                    fontSize: 18,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurface
-                                        .withValues(alpha: 0.6),
+                            child: Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(16),
+                                    decoration: BoxDecoration(
+                                      color: colorScheme.error.withOpacity(0.08),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(
+                                      Icons.search_off_rounded,
+                                      size: 44,
+                                      color: colorScheme.error,
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(height: 8),
-                                TextButton(
-                                  onPressed: () => setState(() {
-                                    _searchQuery = '';
-                                    _selectedCategory = 'All';
-                                  }),
-                                  child: const Text('Clear filters'),
-                                ),
-                              ],
+                                  const SizedBox(height: 18),
+                                  const Text(
+                                    'No books found',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    'Try adjusting your search keywords or filter to find matches.',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: colorScheme.onSurface.withOpacity(0.5),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  TextButton.icon(
+                                    onPressed: () => setState(() {
+                                      _searchQuery = '';
+                                      _selectedCategory = 'All';
+                                    }),
+                                    icon: const Icon(Icons.refresh_rounded, size: 16),
+                                    label: const Text('Reset filters', style: TextStyle(fontWeight: FontWeight.bold)),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
                       ],
                     )
                   : ListView.builder(
-                      padding: const EdgeInsets.all(16),
+                      physics: const BouncingScrollPhysics(),
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                       itemCount: filtered.length,
                       itemBuilder: (context, index) {
                         final book = filtered[index];
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: MobileBookCard(
-                            book: book,
-                            isCheckedOut:
-                                widget.checkedOutBookIds.contains(book.id),
-                            isFavorite:
-                                widget.favoriteBookIds.contains(book.id),
-                            onTap: () => _showBookDetails(book),
-                            onToggleFavorite: () =>
-                                widget.onToggleFavorite(book.id),
-                          ),
+                        return MobileBookCard(
+                          book: book,
+                          isCheckedOut: widget.checkedOutBookIds.contains(book.id),
+                          isFavorite: widget.favoriteBookIds.contains(book.id),
+                          onTap: () => _showBookDetails(book),
+                          onToggleFavorite: () => widget.onToggleFavorite(book.id),
                         );
                       },
                     ),

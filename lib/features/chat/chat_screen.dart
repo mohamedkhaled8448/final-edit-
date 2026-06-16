@@ -21,11 +21,6 @@ class _ChatScreenState extends State<ChatScreen> {
     return [s.howManyBooks, s.showTopRated, s.whatCategories, s.haveManagement, s.showAvailableCS];
   }
 
-  @override
-  void initState() {
-    super.initState();
-  }
-
   bool _greetingAdded = false;
   void _ensureGreeting(BuildContext context) {
     if (!_greetingAdded) {
@@ -46,8 +41,8 @@ class _ChatScreenState extends State<ChatScreen> {
       if (_scrollController.hasClients) {
         _scrollController.animateTo(
           _scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeOut,
+          duration: const Duration(milliseconds: 350),
+          curve: Curves.easeOutCubic,
         );
       }
     });
@@ -92,15 +87,41 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget build(BuildContext context) {
     _ensureGreeting(context);
     final colorScheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final s = S.of(context);
 
     return Scaffold(
       appBar: AppBar(
         title: Row(
           children: [
-            const Icon(Icons.smart_toy, size: 24),
-            const SizedBox(width: 8),
-            Text(s.libraryAssistant),
+            Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: colorScheme.primary.withOpacity(0.1),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(Icons.smart_toy_rounded, size: 20, color: colorScheme.primary),
+            ),
+            const SizedBox(width: 10),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  s.libraryAssistant,
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, letterSpacing: -0.3),
+                ),
+                Row(
+                  children: [
+                    const CircleAvatar(radius: 3, backgroundColor: Color(0xFF10B981)),
+                    const SizedBox(width: 4),
+                    Text(
+                      'AI Agent Online',
+                      style: TextStyle(fontSize: 10, color: colorScheme.onSurface.withOpacity(0.4), fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ],
         ),
       ),
@@ -109,29 +130,43 @@ class _ChatScreenState extends State<ChatScreen> {
           Expanded(
             child: ListView.builder(
               controller: _scrollController,
-              padding: const EdgeInsets.all(16),
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               itemCount: _messages.length + (_isLoading ? 1 : 0),
               itemBuilder: (context, index) {
                 if (index == _messages.length) {
-                  // Typing indicator
+                  // Premium Typing Indicator
                   return Align(
                     alignment: Alignment.centerLeft,
                     child: Container(
-                      margin: const EdgeInsets.only(top: 8, right: 64),
+                      margin: const EdgeInsets.only(top: 8, right: 64, bottom: 8),
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                       decoration: BoxDecoration(
-                        color: colorScheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(16),
+                        color: isDark ? const Color(0xFF1E2640) : const Color(0xFFF1F5F9),
+                        borderRadius: const BorderRadius.only(
+                          topLeft: Radius.circular(16),
+                          topRight: Radius.circular(16),
+                          bottomRight: Radius.circular(16),
+                          bottomLeft: Radius.circular(4),
+                        ),
+                        border: Border.all(
+                          color: isDark ? const Color(0xFF2E3856) : const Color(0xFFE2E8F0),
+                          width: 0.8,
+                        ),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          SizedBox(
-                            width: 16, height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: colorScheme.primary),
+                          const _TypingDots(),
+                          const SizedBox(width: 10),
+                          Text(
+                            s.thinking, 
+                            style: TextStyle(
+                              fontSize: 12, 
+                              fontWeight: FontWeight.bold,
+                              color: colorScheme.onSurface.withOpacity(0.5),
+                            ),
                           ),
-                          const SizedBox(width: 8),
-                          Text(s.thinking, style: TextStyle(color: colorScheme.onSurface.withValues(alpha: 0.6))),
                         ],
                       ),
                     ),
@@ -143,29 +178,48 @@ class _ChatScreenState extends State<ChatScreen> {
               },
             ),
           ),
+          
           if (_showQuickActions)
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: _getQuickActions(context).map((q) => ActionChip(
-                  label: Text(q, style: const TextStyle(fontSize: 13)),
-                  onPressed: () {
-                    _controller.text = q;
-                    _send();
-                  },
-                )).toList(),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                child: Row(
+                  children: _getQuickActions(context).map((q) => Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ActionChip(
+                      backgroundColor: isDark ? const Color(0xFF151B2C) : Colors.white,
+                      label: Text(q, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        side: BorderSide(
+                          color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+                          width: 0.8,
+                        ),
+                      ),
+                      onPressed: () {
+                        _controller.text = q;
+                        _send();
+                      },
+                    ),
+                  )).toList(),
+                ),
               ),
             ),
+            
           Container(
             padding: EdgeInsets.only(
               left: 16, right: 8, top: 8,
-              bottom: MediaQuery.of(context).padding.bottom + 8,
+              bottom: MediaQuery.of(context).padding.bottom + 10,
             ),
             decoration: BoxDecoration(
-              color: colorScheme.surface,
-              border: Border(top: BorderSide(color: colorScheme.outline.withValues(alpha: 0.2))),
+              color: isDark ? const Color(0xFF0F172A) : Colors.white,
+              border: Border(
+                top: BorderSide(
+                  color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+                ),
+              ),
             ),
             child: Row(
               children: [
@@ -181,15 +235,21 @@ class _ChatScreenState extends State<ChatScreen> {
                         borderSide: BorderSide.none,
                       ),
                       filled: true,
-                      fillColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                      fillColor: isDark ? const Color(0xFF1E2640) : const Color(0xFFF1F5F9),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
                     ),
                   ),
                 ),
-                const SizedBox(width: 4),
-                IconButton(
-                  onPressed: _isLoading ? null : _send,
-                  icon: Icon(Icons.send_rounded, color: colorScheme.primary),
+                const SizedBox(width: 8),
+                Container(
+                  decoration: BoxDecoration(
+                    color: colorScheme.primary,
+                    shape: BoxShape.circle,
+                  ),
+                  child: IconButton(
+                    onPressed: _isLoading ? null : _send,
+                    icon: const Icon(Icons.send_rounded, color: Colors.white, size: 20),
+                  ),
                 ),
               ],
             ),
@@ -215,33 +275,115 @@ class _MessageBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final isUser = message.isUser;
 
     return Align(
       alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.75),
+        constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.76),
         child: Container(
-        margin: const EdgeInsets.only(top: 6, bottom: 6),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        decoration: BoxDecoration(
-          color: isUser ? colorScheme.primary : colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(16),
-            topRight: const Radius.circular(16),
-            bottomLeft: Radius.circular(isUser ? 16 : 4),
-            bottomRight: Radius.circular(isUser ? 4 : 16),
+          margin: const EdgeInsets.symmetric(vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(
+            gradient: isUser
+                ? LinearGradient(
+                    colors: [colorScheme.primary, colorScheme.primary.withOpacity(0.85)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  )
+                : null,
+            color: isUser
+                ? null
+                : (isDark ? const Color(0xFF1E2640) : const Color(0xFFF1F5F9)),
+            borderRadius: BorderRadius.only(
+              topLeft: const Radius.circular(16),
+              topRight: const Radius.circular(16),
+              bottomLeft: Radius.circular(isUser ? 16 : 4),
+              bottomRight: Radius.circular(isUser ? 4 : 16),
+            ),
+            border: isUser
+                ? null
+                : Border.all(
+                    color: isDark ? const Color(0xFF2E3856) : const Color(0xFFE2E8F0),
+                    width: 0.8,
+                  ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(isDark ? 0.2 : 0.02),
+                blurRadius: 4,
+                offset: const Offset(0, 2),
+              ),
+            ],
           ),
-        ),
-        child: Text(
-          message.text,
-          style: TextStyle(
-            color: isUser ? colorScheme.onPrimary : colorScheme.onSurface,
-            height: 1.4,
+          child: Text(
+            message.text,
+            style: TextStyle(
+              color: isUser ? Colors.white : colorScheme.onSurface,
+              height: 1.5,
+              fontSize: 14,
+              fontWeight: isUser ? FontWeight.w500 : FontWeight.w400,
+            ),
           ),
         ),
       ),
-      ),
+    );
+  }
+}
+
+// Stateful widget that displays an elegant pulsing/typing dot animation
+class _TypingDots extends StatefulWidget {
+  const _TypingDots();
+
+  @override
+  State<_TypingDots> createState() => _TypingDotsState();
+}
+
+class _TypingDotsState extends State<_TypingDots> with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: List.generate(3, (index) {
+        return AnimatedBuilder(
+          animation: _controller,
+          builder: (context, child) {
+            final double animValue = (_controller.value - (index * 0.25)) % 1.0;
+            final double scale = 1.0 + (0.5 * (1.0 - (animValue - 0.5).abs() * 2));
+            final double opacity = 0.3 + (0.7 * (1.0 - (animValue - 0.5).abs() * 2));
+
+            return Container(
+              margin: const EdgeInsets.symmetric(horizontal: 2),
+              width: 5,
+              height: 5,
+              decoration: BoxDecoration(
+                color: colorScheme.primary.withOpacity(opacity.clamp(0.3, 1.0)),
+                shape: BoxShape.circle,
+              ),
+              transform: Matrix4.diagonal3Values(scale, scale, 1.0),
+            );
+          },
+        );
+      }),
     );
   }
 }

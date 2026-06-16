@@ -28,7 +28,7 @@ class S {
   String get enterPassword => _t('Please enter your password', 'الرجاء إدخال كلمة المرور');
   String get nameRequired => _t('Name is required', 'الاسم مطلوب');
   String get emailRequired => _t('Email is required', 'البريد الإلكتروني مطلوب');
-  String get mtiEmailOnly => _t('Must use @mti.edu.eg email', 'يجب التسجيل باستخدام البريد الجامعي @mti.edu.eg فقط');
+  String get invalidEmail => _t('Please enter a valid email address', 'الرجاء إدخال بريد إلكتروني صحيح');
   String get passwordRequired => _t('Password is required', 'كلمة المرور مطلوبة');
   String get passwordMinLength => _t('Password must be at least 6 characters', 'كلمة المرور يجب أن تكون 6 حروف على الأقل');
   String get passwordsNoMatch => _t('Passwords do not match', 'كلمتا المرور غير متطابقتين');

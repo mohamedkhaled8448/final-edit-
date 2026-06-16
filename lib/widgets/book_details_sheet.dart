@@ -14,7 +14,7 @@ class BookDetailsSheet extends StatefulWidget {
   final VoidCallback onCheckout;
 
   /// Called when user taps the favorite button.
-  /// The callback receives the bookId.  Using a Future allows the sheet
+  /// The callback receives the bookId. Using a Future allows the sheet
   /// to show a loading indicator while the operation completes.
   final Future<void> Function() onToggleFavorite;
 
@@ -89,6 +89,7 @@ class _BookDetailsSheetState extends State<BookDetailsSheet>
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return DraggableScrollableSheet(
       initialChildSize: 0.9,
@@ -97,79 +98,100 @@ class _BookDetailsSheetState extends State<BookDetailsSheet>
       builder: (context, scrollController) {
         return Container(
           decoration: BoxDecoration(
-            color: colorScheme.surface,
-            borderRadius:
-                const BorderRadius.vertical(top: Radius.circular(20)),
+            color: isDark ? const Color(0xFF0F172A) : Colors.white,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.15),
+                blurRadius: 20,
+                offset: const Offset(0, -5),
+              ),
+            ],
           ),
           child: Column(
             children: [
               // Drag handle
               Container(
-                margin: const EdgeInsets.only(top: 8, bottom: 8),
-                width: 40,
-                height: 4,
+                margin: const EdgeInsets.only(top: 12, bottom: 8),
+                width: 48,
+                height: 5,
                 decoration: BoxDecoration(
-                  color: colorScheme.onSurface.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(2),
+                  color: colorScheme.onSurface.withOpacity(0.15),
+                  borderRadius: BorderRadius.circular(2.5),
                 ),
               ),
 
               // Header
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
+                    Text(
                       'Book Details',
                       style: TextStyle(
-                          fontSize: 20, fontWeight: FontWeight.bold),
+                        fontSize: 20, 
+                        fontWeight: FontWeight.bold,
+                        color: colorScheme.onSurface,
+                        letterSpacing: -0.5,
+                      ),
                     ),
                     Row(
                       children: [
                         // ── Animated Favorite Button ──────────────────────
                         ScaleTransition(
                           scale: _scaleAnim,
-                          child: IconButton(
-                            tooltip: _isFavorite
-                                ? 'Remove from favorites'
-                                : 'Add to favorites',
-                            // Disable the tap target while processing
-                            onPressed:
-                                _isProcessing ? null : _handleToggleFavorite,
-                            icon: _isProcessing
-                                ? SizedBox(
-                                    width: 20,
-                                    height: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: colorScheme.primary,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+                              shape: BoxShape.circle,
+                            ),
+                            margin: const EdgeInsets.only(right: 8),
+                            child: IconButton(
+                              tooltip: _isFavorite
+                                  ? 'Remove from favorites'
+                                  : 'Add to favorites',
+                              onPressed:
+                                  _isProcessing ? null : _handleToggleFavorite,
+                              icon: _isProcessing
+                                  ? SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: colorScheme.primary,
+                                      ),
+                                    )
+                                  : AnimatedSwitcher(
+                                      duration:
+                                          const Duration(milliseconds: 200),
+                                      transitionBuilder: (child, anim) =>
+                                          ScaleTransition(
+                                              scale: anim, child: child),
+                                      child: Icon(
+                                        _isFavorite
+                                            ? Icons.star_rounded
+                                            : Icons.star_border_rounded,
+                                        key: ValueKey(_isFavorite),
+                                        color: _isFavorite
+                                            ? Colors.amber.shade600
+                                            : colorScheme.onSurface.withOpacity(0.5),
+                                        size: 24,
+                                      ),
                                     ),
-                                  )
-                                : AnimatedSwitcher(
-                                    duration:
-                                        const Duration(milliseconds: 200),
-                                    transitionBuilder: (child, anim) =>
-                                        ScaleTransition(
-                                            scale: anim, child: child),
-                                    child: Icon(
-                                      _isFavorite
-                                          ? Icons.star
-                                          : Icons.star_border,
-                                      key: ValueKey(_isFavorite),
-                                      color: _isFavorite
-                                          ? Colors.amber.shade600
-                                          : colorScheme.onSurface
-                                              .withValues(alpha: 0.6),
-                                      size: 28,
-                                    ),
-                                  ),
+                            ),
                           ),
                         ),
                         // ─────────────────────────────────────────────────
-                        IconButton(
-                          icon: const Icon(Icons.close),
-                          onPressed: () => Navigator.pop(context),
+                        Container(
+                          decoration: BoxDecoration(
+                            color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+                            shape: BoxShape.circle,
+                          ),
+                          child: IconButton(
+                            icon: const Icon(Icons.close_rounded, size: 20),
+                            onPressed: () => Navigator.pop(context),
+                          ),
                         ),
                       ],
                     ),
@@ -177,11 +199,13 @@ class _BookDetailsSheetState extends State<BookDetailsSheet>
                 ),
               ),
 
+              const Divider(height: 1),
+
               // Content
               Expanded(
                 child: ListView(
                   controller: scrollController,
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
                   children: [
                     // Book Cover — tap to open the bundled sample PDF
                     Center(
@@ -192,24 +216,24 @@ class _BookDetailsSheetState extends State<BookDetailsSheet>
                           ),
                         ),
                         child: Container(
-                          width: MediaQuery.of(context).size.width * 0.45,
-                          height: MediaQuery.of(context).size.width * 0.6,
+                          width: MediaQuery.of(context).size.width * 0.42,
+                          height: MediaQuery.of(context).size.width * 0.58,
                           decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(16),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.1),
-                                blurRadius: 10,
-                                offset: const Offset(0, 4),
+                                color: Colors.black.withOpacity(isDark ? 0.5 : 0.2),
+                                blurRadius: 15,
+                                offset: const Offset(0, 8),
                               ),
                             ],
                           ),
                           child: EntityImage(
                             url: widget.book.imageUrl,
-                            width: MediaQuery.of(context).size.width * 0.45,
-                            height: MediaQuery.of(context).size.width * 0.6,
+                            width: MediaQuery.of(context).size.width * 0.42,
+                            height: MediaQuery.of(context).size.width * 0.58,
                             fallbackIcon: Icons.book,
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(16),
                           ),
                         ),
                       ),
@@ -219,34 +243,67 @@ class _BookDetailsSheetState extends State<BookDetailsSheet>
 
                     Text(
                       widget.book.title,
-                      style: const TextStyle(
-                          fontSize: 24, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        fontSize: 22, 
+                        fontWeight: FontWeight.w800,
+                        color: colorScheme.onSurface,
+                        letterSpacing: -0.5,
+                      ),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 8),
                     Text(
                       widget.book.author,
                       style: TextStyle(
-                          fontSize: 16,
-                          color: colorScheme.onSurface.withValues(alpha: 0.6)),
+                        fontSize: 15,
+                        fontWeight: FontWeight.w500,
+                        color: colorScheme.onSurface.withOpacity(0.6),
+                      ),
                       textAlign: TextAlign.center,
                     ),
 
                     const SizedBox(height: 16),
 
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      spacing: 12,
-                      runSpacing: 8,
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Chip(
-                          label: Text(widget.book.category),
-                          backgroundColor: colorScheme.primaryContainer,
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: colorScheme.primary.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            widget.book.category,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: colorScheme.primary,
+                            ),
+                          ),
                         ),
-                        Chip(
-                          avatar: const Icon(Icons.star,
-                              color: Colors.amber, size: 16),
-                          label: Text('${widget.book.rating} / 5.0'),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: Colors.amber.shade500.withOpacity(0.15),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.star_rounded, color: Colors.amber.shade700, size: 16),
+                              const SizedBox(width: 4),
+                              Text(
+                                '${widget.book.rating.toStringAsFixed(1)} / 5.0',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.amber.shade800,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
@@ -257,26 +314,30 @@ class _BookDetailsSheetState extends State<BookDetailsSheet>
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: colorScheme.surfaceContainerHighest
-                            .withValues(alpha: 0.4),
-                        borderRadius: BorderRadius.circular(12),
+                        color: isDark ? const Color(0xFF1E2640) : const Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: isDark ? const Color(0xFF2E3856) : const Color(0xFFE2E8F0),
+                        ),
                       ),
                       child: Column(
                         children: [
                           _InfoRow(
-                            icon: Icons.calendar_today,
+                            icon: Icons.calendar_today_rounded,
                             label: 'Published',
                             value: widget.book.publishYear.toString(),
                           ),
-                          const SizedBox(height: 12),
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 10),
+                            child: Divider(height: 1),
+                          ),
                           _InfoRow(
-                            icon: Icons.book,
+                            icon: Icons.bookmark_added_rounded,
                             label: 'Availability',
-                            value:
-                                '${widget.book.availableCopies} of ${widget.book.totalCopies} available',
+                            value: '${widget.book.availableCopies} of ${widget.book.totalCopies} available',
                             valueColor: widget.book.isAvailable
-                                ? Colors.green
-                                : colorScheme.error,
+                                ? const Color(0xFF10B981)
+                                : const Color(0xFFEF4444),
                           ),
                         ],
                       ),
@@ -287,18 +348,22 @@ class _BookDetailsSheetState extends State<BookDetailsSheet>
                     const Text(
                       'About this book',
                       style: TextStyle(
-                          fontSize: 18, fontWeight: FontWeight.bold),
+                        fontSize: 16, 
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     const SizedBox(height: 8),
                     Text(
                       widget.book.description,
                       style: TextStyle(
-                        color:
-                            colorScheme.onSurface.withValues(alpha: 0.7),
-                        height: 1.5,
+                        color: colorScheme.onSurface.withOpacity(0.7),
+                        height: 1.6,
+                        fontSize: 14,
                       ),
                     ),
-                    const SizedBox(height: 24),
+                    
+                    const SizedBox(height: 20),
+                    const Divider(),
 
                     // ── Reviews Section ─────────────────────────────
                     ChangeNotifierProvider(
@@ -316,26 +381,29 @@ class _BookDetailsSheetState extends State<BookDetailsSheet>
 
               // Bottom Button
               Container(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: colorScheme.surface,
+                  color: isDark ? const Color(0xFF0F172A) : Colors.white,
                   border: Border(
                     top: BorderSide(
-                        color:
-                            colorScheme.outline.withValues(alpha: 0.2)),
+                      color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+                    ),
                   ),
                 ),
                 child: SafeArea(
                   top: false,
                   child: SizedBox(
                     width: double.infinity,
+                    height: 52,
                     child: ElevatedButton(
                       onPressed: widget.isCheckedOut || !widget.book.isAvailable
                           ? null
                           : widget.onCheckout,
                       style: ElevatedButton.styleFrom(
-                          padding:
-                              const EdgeInsets.symmetric(vertical: 16)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
                       child: Text(
                         widget.isCheckedOut
                             ? 'Already Checked Out'
@@ -374,10 +442,8 @@ class _InfoRow extends StatelessWidget {
 
     return Row(
       children: [
-        Icon(icon,
-            size: 16,
-            color: colorScheme.onSurface.withValues(alpha: 0.6)),
-        const SizedBox(width: 8),
+        Icon(icon, size: 18, color: colorScheme.onSurface.withOpacity(0.5)),
+        const SizedBox(width: 12),
         Expanded(
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -385,17 +451,18 @@ class _InfoRow extends StatelessWidget {
               Text(
                 label,
                 style: TextStyle(
-                    fontSize: 14,
-                    color:
-                        colorScheme.onSurface.withValues(alpha: 0.6)),
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: colorScheme.onSurface.withOpacity(0.6),
+                ),
               ),
               Flexible(
                 child: Text(
                   value,
                   style: TextStyle(
                     fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: valueColor,
+                    fontWeight: FontWeight.bold,
+                    color: valueColor ?? colorScheme.onSurface,
                   ),
                   textAlign: TextAlign.end,
                 ),
@@ -422,10 +489,11 @@ class _ReviewsSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final provider = context.watch<ReviewProvider>();
     final colorScheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     if (provider.isLoading) {
       return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 24),
+        padding: EdgeInsets.symmetric(vertical: 32),
         child: Center(child: CircularProgressIndicator()),
       );
     }
@@ -433,105 +501,134 @@ class _ReviewsSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Title
-        const Padding(
-          padding: EdgeInsets.all(12),
-          child: Text(
-            'Reviews',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
+        // Title & Write Review Row
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text(
+              'Reviews',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            TextButton.icon(
+              onPressed: () {
+                _showAddReviewDialog(context, bookId);
+              },
+              icon: const Icon(Icons.rate_review_outlined, size: 16),
+              label: Text('Write Review', style: TextStyle(color: colorScheme.primary, fontWeight: FontWeight.bold)),
+            ),
+          ],
         ),
+        const SizedBox(height: 12),
 
-        // Average Rating
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+        // Rating Overview Card
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF1E2640) : const Color(0xFFF1F5F9),
+            borderRadius: BorderRadius.circular(12),
+          ),
           child: Row(
             children: [
-              Text(
-                provider.averageRating.toStringAsFixed(1),
-                style: const TextStyle(fontSize: 16),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Text(
+                        provider.averageRating.toStringAsFixed(1),
+                        style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        '/ 5',
+                        style: TextStyle(fontSize: 14, color: colorScheme.onSurface.withOpacity(0.5)),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Based on ${provider.reviewCount} reviews',
+                    style: TextStyle(fontSize: 12, color: colorScheme.onSurface.withOpacity(0.5)),
+                  ),
+                ],
               ),
-              const SizedBox(width: 6),
+              const Spacer(),
               Row(
                 children: List.generate(5, (index) {
                   return Icon(
                     index < provider.averageRating.round()
-                        ? Icons.star
-                        : Icons.star_border,
-                    color: Colors.amber,
-                    size: 16,
+                        ? Icons.star_rounded
+                        : Icons.star_border_rounded,
+                    color: Colors.amber.shade600,
+                    size: 24,
                   );
                 }),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                '(${provider.reviewCount})',
-                style: TextStyle(
-                  color: colorScheme.onSurface.withValues(alpha: 0.6),
-                ),
               ),
             ],
           ),
         ),
 
-        const SizedBox(height: 10),
-
-        // Add Review Button
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: ElevatedButton.icon(
-            onPressed: () {
-              print("BOOK ID FROM UI: $bookId");
-              _showAddReviewDialog(context, bookId);
-            },
-            icon: const Icon(Icons.rate_review_outlined, size: 18),
-            label: const Text('Write a Review'),
-          ),
-        ),
-
-        const SizedBox(height: 10),
+        const SizedBox(height: 16),
 
         // Reviews List
         if (provider.reviews.isEmpty)
           Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(
-              'No reviews yet. Be the first!',
-              style: TextStyle(
-                color: colorScheme.onSurface.withValues(alpha: 0.5),
+            padding: const EdgeInsets.symmetric(vertical: 20),
+            child: Center(
+              child: Column(
+                children: [
+                  Icon(Icons.comment_bank_outlined, size: 40, color: colorScheme.onSurface.withOpacity(0.3)),
+                  const SizedBox(height: 8),
+                  Text(
+                    'No reviews yet. Be the first!',
+                    style: TextStyle(
+                      color: colorScheme.onSurface.withOpacity(0.5),
+                      fontSize: 13,
+                    ),
+                  ),
+                ],
               ),
             ),
           )
         else
-          ...provider.reviews.map((review) {
-            final isOwn = review.userId == currentUserId;
-            return ReviewCard(
-              review: review,
-              onDelete: isOwn ? () async {
-                final confirmed = await showDialog<bool>(
-                  context: context,
-                  builder: (_) => AlertDialog(
-                    title: const Text('Delete Review'),
-                    content: const Text(
-                        'Are you sure you want to delete this review?'),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(context, false),
-                        child: const Text('Cancel'),
-                      ),
-                      TextButton(
-                        onPressed: () => Navigator.pop(context, true),
-                        child: const Text('Delete'),
-                      ),
-                    ],
-                  ),
-                );
-                if (confirmed == true) {
-                  provider.deleteReview(review.id);
-                }
-              } : null,
-            );
-          }),
+          ListView.separated(
+            physics: const NeverScrollableScrollPhysics(),
+            shrinkWrap: true,
+            itemCount: provider.reviews.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 12),
+            itemBuilder: (context, index) {
+              final review = provider.reviews[index];
+              final isOwn = review.userId == currentUserId;
+              return ReviewCard(
+                review: review,
+                onDelete: isOwn ? () async {
+                  final confirmed = await showDialog<bool>(
+                    context: context,
+                    builder: (_) => AlertDialog(
+                      title: const Text('Delete Review'),
+                      content: const Text(
+                          'Are you sure you want to delete this review?'),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(context, false),
+                          child: const Text('Cancel'),
+                        ),
+                        TextButton(
+                          onPressed: () => Navigator.pop(context, true),
+                          child: const Text('Delete'),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (confirmed == true) {
+                    provider.deleteReview(review.id);
+                  }
+                } : null,
+              );
+            },
+          ),
       ],
     );
   }
@@ -553,6 +650,7 @@ void _showAddReviewDialog(BuildContext context, String bookId) {
       title: const Text('Add Review'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Rating Stars
           StatefulBuilder(
@@ -562,8 +660,9 @@ void _showAddReviewDialog(BuildContext context, String bookId) {
                 children: List.generate(5, (index) {
                   return IconButton(
                     icon: Icon(
-                      index < rating ? Icons.star : Icons.star_border,
-                      color: Colors.amber,
+                      index < rating ? Icons.star_rounded : Icons.star_border_rounded,
+                      color: Colors.amber.shade600,
+                      size: 32,
                     ),
                     onPressed: () {
                       setState(() {
@@ -575,12 +674,12 @@ void _showAddReviewDialog(BuildContext context, String bookId) {
               );
             },
           ),
+          const SizedBox(height: 12),
           TextField(
             controller: controller,
             maxLines: 3,
             decoration: const InputDecoration(
               hintText: 'Write your review...',
-              border: OutlineInputBorder(),
             ),
           ),
         ],
@@ -642,4 +741,3 @@ void _showAddReviewDialog(BuildContext context, String bookId) {
     ),
   );
 }
-

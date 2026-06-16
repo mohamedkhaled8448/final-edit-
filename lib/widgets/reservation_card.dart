@@ -27,10 +27,26 @@ class ReservationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final isUpcoming = booking.startTime.isAfter(DateTime.now());
 
-    return Card(
+    return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF151B2C) : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+          width: 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(isDark ? 0.2 : 0.03),
+            blurRadius: 8,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -39,14 +55,15 @@ class ReservationCard extends StatelessWidget {
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(8),
+                  padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: colorScheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(8),
+                    color: colorScheme.primary.withOpacity(0.08),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(
-                    Icons.event_seat,
-                    color: colorScheme.onPrimaryContainer,
+                    Icons.event_seat_rounded,
+                    color: colorScheme.primary,
+                    size: 20,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -56,18 +73,21 @@ class ReservationCard extends StatelessWidget {
                     children: [
                       Text(
                         booking.roomName,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
+                          color: colorScheme.onSurface,
+                          letterSpacing: -0.3,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
+                      const SizedBox(height: 2),
                       Text(
-                        'Booking ID: ${booking.id}',
+                        'ID: ${booking.id}',
                         style: TextStyle(
-                          fontSize: 12,
-                          color: colorScheme.onSurface.withValues(alpha: 0.6),
+                          fontSize: 11,
+                          color: colorScheme.onSurface.withOpacity(0.5),
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -82,30 +102,30 @@ class ReservationCard extends StatelessWidget {
                   final String label;
 
                   if (status == 'approved') {
-                    bgColor = Colors.green.shade100;
-                    textColor = Colors.green.shade800;
+                    bgColor = const Color(0xFFE6F4EA);
+                    textColor = const Color(0xFF137333);
                     label = 'Approved';
                   } else if (status == 'rejected') {
-                    bgColor = Colors.red.shade100;
-                    textColor = Colors.red.shade800;
+                    bgColor = const Color(0xFFFCE8E6);
+                    textColor = const Color(0xFFC5221F);
                     label = 'Rejected';
                   } else {
-                    bgColor = Colors.orange.shade100;
-                    textColor = Colors.orange.shade800;
+                    bgColor = const Color(0xFFFEF7E0);
+                    textColor = const Color(0xFFB06000);
                     label = 'Pending';
                   }
 
                   return Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(
                       color: bgColor,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
                       label,
                       style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
                         color: textColor,
                       ),
                     ),
@@ -113,24 +133,60 @@ class ReservationCard extends StatelessWidget {
                 }(),
               ],
             ),
-            const SizedBox(height: 16),
-            const Divider(),
-            const SizedBox(height: 8),
+            const SizedBox(height: 14),
+            const Divider(height: 1),
+            const SizedBox(height: 14),
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.access_time, size: 16, color: colorScheme.onSurface.withValues(alpha: 0.6)),
+                Icon(Icons.schedule_rounded, size: 16, color: colorScheme.onSurface.withOpacity(0.4)),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Start: ${_formatDateTime(booking.startTime)}',
-                        style: const TextStyle(fontSize: 14),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Start',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: colorScheme.onSurface.withOpacity(0.5),
+                            ),
+                          ),
+                          Text(
+                            _formatDateTime(booking.startTime),
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                              color: colorScheme.onSurface,
+                            ),
+                          ),
+                        ],
                       ),
-                      Text(
-                        'End: ${_formatDateTime(booking.endTime)}',
-                        style: const TextStyle(fontSize: 14),
+                      const SizedBox(height: 6),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'End',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: colorScheme.onSurface.withOpacity(0.5),
+                            ),
+                          ),
+                          Text(
+                            _formatDateTime(booking.endTime),
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                              color: colorScheme.onSurface,
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -141,13 +197,17 @@ class ReservationCard extends StatelessWidget {
               const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,
+                height: 40,
                 child: OutlinedButton(
                   onPressed: onCancel,
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: colorScheme.error,
-                    side: BorderSide(color: colorScheme.error),
+                    foregroundColor: const Color(0xFFEF4444),
+                    side: const BorderSide(color: Color(0xFFEF4444), width: 1.2),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
                   ),
-                  child: const Text('Cancel Reservation'),
+                  child: const Text('Cancel Reservation', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
                 ),
               ),
             ],

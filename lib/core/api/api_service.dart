@@ -74,11 +74,22 @@ class RegisterResult {
 class ApiService {
   static const String baseUrl =
       'https://graduation-project-one-xi.vercel.app/api';
+  static http.Client _httpClient = http.Client();
+
+  static void setHttpClientForTesting(http.Client client) {
+    _httpClient = client;
+  }
+
+  static void resetHttpClientForTesting() {
+    _httpClient.close();
+    _httpClient = http.Client();
+  }
 
   /// Host origin (baseUrl without the /api suffix) — used to resolve relative
   /// image paths like "/static/rooms/foo.jpg" returned by the backend.
-  static String get hostUrl =>
-      baseUrl.endsWith('/api') ? baseUrl.substring(0, baseUrl.length - 4) : baseUrl;
+  static String get hostUrl => baseUrl.endsWith('/api')
+      ? baseUrl.substring(0, baseUrl.length - 4)
+      : baseUrl;
 
   static const Duration timeout = Duration(seconds: 15);
 
@@ -125,7 +136,7 @@ class ApiService {
   /// Helper: make a GET request with auth and standard error handling.
   static Future<dynamic> _authGet(String path) async {
     final url = Uri.parse('$baseUrl$path');
-    final response = await http
+    final response = await _httpClient
         .get(url, headers: await authHeaders())
         .timeout(timeout);
 
@@ -135,19 +146,21 @@ class ApiService {
       if (response.statusCode == 401) _handleUnauthorized();
       final data = jsonDecode(response.body);
       throw ApiException(
-        data['message']?.toString() ?? 'Request failed (${response.statusCode})',
+        data['message']?.toString() ??
+            'Request failed (${response.statusCode})',
         statusCode: response.statusCode,
       );
     }
   }
 
   /// Helper: make a POST request with auth and standard error handling.
-  static Future<dynamic> _authPost(String path, Map<String, dynamic> body) async {
+  static Future<dynamic> _authPost(
+      String path, Map<String, dynamic> body) async {
     final url = Uri.parse('$baseUrl$path');
     print("📤 POST $url");
     print("📤 BODY: ${jsonEncode(body)}");
 
-    final response = await http
+    final response = await _httpClient
         .post(url, headers: await authHeaders(), body: jsonEncode(body))
         .timeout(timeout);
 
@@ -172,7 +185,7 @@ class ApiService {
   /// Helper: make a DELETE request with auth and standard error handling.
   static Future<dynamic> _authDelete(String path) async {
     final url = Uri.parse('$baseUrl$path');
-    final response = await http
+    final response = await _httpClient
         .delete(url, headers: await authHeaders())
         .timeout(timeout);
 
@@ -192,9 +205,10 @@ class ApiService {
   }
 
   /// Helper: make a PUT request with auth and standard error handling.
-  static Future<dynamic> _authPut(String path, Map<String, dynamic> body) async {
+  static Future<dynamic> _authPut(
+      String path, Map<String, dynamic> body) async {
     final url = Uri.parse('$baseUrl$path');
-    final response = await http
+    final response = await _httpClient
         .put(url, headers: await authHeaders(), body: jsonEncode(body))
         .timeout(timeout);
 
@@ -215,7 +229,7 @@ class ApiService {
       String email, String password) async {
     final url = Uri.parse('$baseUrl/User/login');
 
-    final response = await http
+    final response = await _httpClient
         .post(
           url,
           headers: headers,
@@ -247,9 +261,11 @@ class ApiService {
 // ================= REGISTER =================
   static Future<RegisterResult> register(
       String name, String email, String password) async {
+    print('📤 [REGISTER] Triggering registration API...');
+    print('📤 [REGISTER] Name: $name, Email: $email');
     final url = Uri.parse('$baseUrl/User/register');
 
-    final response = await http
+    final response = await _httpClient
         .post(
           url,
           headers: headers,
@@ -263,7 +279,11 @@ class ApiService {
 
     final data = jsonDecode(response.body);
 
+    print('📥 [REGISTER] Status: ${response.statusCode}');
+    print('📥 [REGISTER] Response: $data');
+
     if (response.statusCode == 200 || response.statusCode == 201) {
+      print('✅ [REGISTER] Success — needsActivation: ${data['needsActivation']}, otpResent: ${data['otpResent']}');
       return RegisterResult(
         email: (data['email'] ?? email).toString(),
         expiresAt: data['expiresAt'] != null
@@ -273,6 +293,7 @@ class ApiService {
       );
     }
 
+    print('❌ [REGISTER] Failed: ${data['message']}');
     throw Exception(data['message'] ?? 'Registration failed');
   }
 
@@ -283,11 +304,15 @@ class ApiService {
     required String email,
     required String code,
   }) async {
-    final data = await _postOtpVerify(email: email, code: code, purpose: 'register');
+    print('📤 [VERIFY-OTP-REGISTER] email: $email, code: $code');
+    final data =
+        await _postOtpVerify(email: email, code: code, purpose: 'register');
+    print('📥 [VERIFY-OTP-REGISTER] Response: $data');
     final token = data['token'];
     if (token is String && token.isNotEmpty) {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('auth_token', token);
+      print('✅ [VERIFY-OTP-REGISTER] Token saved, account activated');
     }
     return Map<String, dynamic>.from(data['user'] as Map);
   }
@@ -312,7 +337,7 @@ class ApiService {
     required String purpose,
   }) async {
     final url = Uri.parse('$baseUrl/User/verify-otp');
-    final response = await http
+    final response = await _httpClient
         .post(
           url,
           headers: headers,
@@ -347,8 +372,9 @@ class ApiService {
     required String email,
     required String purpose,
   }) async {
+    print('📤 [RESEND-OTP] email: $email, purpose: $purpose');
     final url = Uri.parse('$baseUrl/User/resend-otp');
-    final response = await http
+    final response = await _httpClient
         .post(
           url,
           headers: headers,
@@ -357,6 +383,7 @@ class ApiService {
         .timeout(timeout);
     final data = jsonDecode(response.body);
     if (response.statusCode == 200) {
+      print('✅ [RESEND-OTP] New code sent successfully');
       return data['expiresAt'] != null
           ? DateTime.tryParse(data['expiresAt'].toString())
           : null;
@@ -373,7 +400,7 @@ class ApiService {
   /// (neutral response to avoid user enumeration).
   static Future<void> forgotPassword(String email) async {
     final url = Uri.parse('$baseUrl/User/forgot-password');
-    final response = await http
+    final response = await _httpClient
         .post(url, headers: headers, body: jsonEncode({'email': email}))
         .timeout(timeout);
     if (response.statusCode == 200) return;
@@ -393,7 +420,7 @@ class ApiService {
     required String newPassword,
   }) async {
     final url = Uri.parse('$baseUrl/User/reset-password');
-    final response = await http
+    final response = await _httpClient
         .post(
           url,
           headers: headers,
@@ -423,7 +450,7 @@ class ApiService {
 
     print("📚 GET BOOKS START");
 
-    final response = await http
+    final response = await _httpClient
         .get(url, headers: await authHeaders())
         .timeout(timeout);
 
@@ -448,7 +475,8 @@ class ApiService {
   }
 
 // ================= CHECKOUT BOOK =================
-  static Future<Map<String, dynamic>> checkoutBook(String userId, String bookId, {DateTime? borrowDate, DateTime? dueDate}) async {
+  static Future<Map<String, dynamic>> checkoutBook(String userId, String bookId,
+      {DateTime? borrowDate, DateTime? dueDate}) async {
     print("📤 CHECKOUT: userId=$userId bookId=$bookId");
 
     final body = <String, dynamic>{};
@@ -505,7 +533,10 @@ class ApiService {
     required String comment,
     int rating = 0,
   }) async {
-    if (bookId.isEmpty || bookId == '1' || bookId == 'null' || bookId.trim().isEmpty) {
+    if (bookId.isEmpty ||
+        bookId == '1' ||
+        bookId == 'null' ||
+        bookId.trim().isEmpty) {
       throw ApiException("bookId is required and cannot be empty or fake.");
     }
 
@@ -556,14 +587,19 @@ class ApiService {
       // Backend returns { success: true, data: [{star: 5, user: {...}, ...}, ...] }
       if (data is Map<String, dynamic> && data['data'] is List) {
         final ratings = data['data'] as List;
-        if (ratings.isEmpty) return {'average': 0.0, 'count': 0, '_rawRatings': []};
+        if (ratings.isEmpty)
+          return {'average': 0.0, 'count': 0, '_rawRatings': []};
 
         double total = 0;
         for (final r in ratings) {
           total += (r['star'] as num?)?.toDouble() ?? 0;
         }
         final avg = total / ratings.length;
-        return {'average': avg, 'count': ratings.length, '_rawRatings': ratings};
+        return {
+          'average': avg,
+          'count': ratings.length,
+          '_rawRatings': ratings
+        };
       }
 
       if (data is Map<String, dynamic>) return data;
@@ -580,7 +616,10 @@ class ApiService {
     required String bookId,
     required int rating,
   }) async {
-    if (bookId.isEmpty || bookId == '1' || bookId == 'null' || bookId.trim().isEmpty) {
+    if (bookId.isEmpty ||
+        bookId == '1' ||
+        bookId == 'null' ||
+        bookId.trim().isEmpty) {
       throw ApiException("bookId is required and cannot be empty or fake.");
     }
 
@@ -630,7 +669,6 @@ class ApiService {
 
 // ================= ROOM BOOKINGS =================
 
-
   /// Book a room.
   static Future<Map<String, dynamic>> bookRoom({
     required String roomId,
@@ -647,20 +685,17 @@ class ApiService {
     // Parse the LOCAL ISO string — no timezone conversion needed since the
     // provider now passes a local DateTime ISO string (no .toUtc() shift).
     final startDT = DateTime.parse(startTime);
-    final endDT   = DateTime.parse(endTime);
+    final endDT = DateTime.parse(endTime);
 
     // Build date as YYYY-MM-DD from local DateTime
-    final bookingDate =
-        '${startDT.year}-'
+    final bookingDate = '${startDT.year}-'
         '${startDT.month.toString().padLeft(2, '0')}-'
         '${startDT.day.toString().padLeft(2, '0')}';
 
     // Build 24-hour HH:mm strings directly from DateTime.hour (always 0–23)
-    final formattedStart =
-        '${startDT.hour.toString().padLeft(2, '0')}:'
+    final formattedStart = '${startDT.hour.toString().padLeft(2, '0')}:'
         '${startDT.minute.toString().padLeft(2, '0')}';
-    final formattedEnd =
-        '${endDT.hour.toString().padLeft(2, '0')}:'
+    final formattedEnd = '${endDT.hour.toString().padLeft(2, '0')}:'
         '${endDT.minute.toString().padLeft(2, '0')}';
 
     // Validate derived values before sending
@@ -670,10 +705,10 @@ class ApiService {
     }
 
     final requestBody = {
-      'room'       : roomId,         // API expects 'room', not 'roomId'
-      'bookingDate': bookingDate,    // API expects 'bookingDate', not 'date'
-      'startTime'  : formattedStart, // e.g. "19:45"
-      'endTime'    : formattedEnd,   // e.g. "21:00"
+      'room': roomId, // API expects 'room', not 'roomId'
+      'bookingDate': bookingDate, // API expects 'bookingDate', not 'date'
+      'startTime': formattedStart, // e.g. "19:45"
+      'endTime': formattedEnd, // e.g. "21:00"
     };
 
     // Debug log — printed BEFORE the request so we can verify format
@@ -687,15 +722,17 @@ class ApiService {
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString('auth_token') ?? '';
 
-    final response = await http.post(
-      url,
-      headers: {
-        'Content-Type' : 'application/json',
-        'Accept'       : 'application/json',
-        'Authorization': 'Bearer $token',
-      },
-      body: jsonEncode(requestBody),
-    ).timeout(timeout);
+    final response = await _httpClient
+        .post(
+          url,
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'Authorization': 'Bearer $token',
+          },
+          body: jsonEncode(requestBody),
+        )
+        .timeout(timeout);
 
     print('📥 BOOK ROOM STATUS: ${response.statusCode}');
     print('📥 BOOK ROOM BODY  : ${response.body}');
@@ -707,7 +744,9 @@ class ApiService {
     } else {
       if (response.statusCode == 401) _handleUnauthorized();
       Map<String, dynamic> data = {};
-      try { data = jsonDecode(response.body); } catch (_) {}
+      try {
+        data = jsonDecode(response.body);
+      } catch (_) {}
       throw ApiException(
         data['message'] ?? 'Failed to reserve room',
         statusCode: response.statusCode,
@@ -779,7 +818,10 @@ class ApiService {
   }) async {
     print("❤️ ADD TO FAVORITE bookId=$bookId");
 
-    if (bookId.isEmpty || bookId == '1' || bookId == 'null' || bookId.trim().isEmpty) {
+    if (bookId.isEmpty ||
+        bookId == '1' ||
+        bookId == 'null' ||
+        bookId.trim().isEmpty) {
       throw ApiException("bookId is required and cannot be empty or fake.");
     }
 
@@ -790,9 +832,9 @@ class ApiService {
     print("📤 REQUEST BODY: ${jsonEncode(body)}");
 
     final data = await _authPost('/User/favorite', body);
-    
+
     print("📥 RESPONSE: $data");
-    
+
     if (data is Map<String, dynamic>) return data;
     return {};
   }

@@ -71,237 +71,295 @@ class _MobileBookCardState extends State<MobileBookCard>
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return Card(
-      child: InkWell(
-        onTap: widget.onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // ── Book Cover ────────────────────────────────────────────────
-              Stack(
-                children: [
-                  GestureDetector(
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => BookPdfViewer(book: widget.book),
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF151B2C) : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+          width: 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(isDark ? 0.2 : 0.03),
+            blurRadius: 8,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: widget.onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // ── Book Cover ────────────────────────────────────────────────
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    GestureDetector(
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => BookPdfViewer(book: widget.book),
+                        ),
+                      ),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(10),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(isDark ? 0.4 : 0.15),
+                              blurRadius: 6,
+                              offset: const Offset(2, 3),
+                            ),
+                          ],
+                        ),
+                        width: 90,
+                        height: 124,
+                        child: EntityImage(
+                          url: widget.book.imageUrl,
+                          width: 90,
+                          height: 124,
+                          fallbackIcon: Icons.book,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
                     ),
-                    child: SizedBox(
-                      width: 96,
-                      height: 128,
-                      child: EntityImage(
-                        url: widget.book.imageUrl,
-                        width: 96,
-                        height: 128,
-                        fallbackIcon: Icons.book,
-                        borderRadius: BorderRadius.circular(8),
+                    if (!widget.book.isAvailable)
+                      Container(
+                        width: 90,
+                        height: 124,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(10),
+                          color: Colors.black.withOpacity(0.55),
+                        ),
+                        child: Center(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFEF4444),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: const Text(
+                              'Out',
+                              style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11, 
+                                  fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                  if (!widget.book.isAvailable)
-                    Container(
-                      width: 96,
-                      height: 128,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(8),
-                        color: Colors.black.withValues(alpha: 0.5),
-                      ),
-                      child: Center(
+                    if (widget.isCheckedOut)
+                      Positioned(
+                        top: -4,
+                        left: -4,
                         child: Container(
                           padding: const EdgeInsets.symmetric(
                               horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.9),
-                            borderRadius: BorderRadius.circular(4),
+                            color: colorScheme.primary,
+                            borderRadius: BorderRadius.circular(6),
+                            boxShadow: [
+                              BoxShadow(
+                                color: colorScheme.primary.withOpacity(0.3),
+                                blurRadius: 4,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
                           ),
                           child: const Text(
-                            'Out',
+                            'Yours',
                             style: TextStyle(
-                                fontSize: 12, fontWeight: FontWeight.bold),
+                                color: Colors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800),
                           ),
                         ),
                       ),
-                    ),
-                  if (widget.isCheckedOut)
-                    Positioned(
-                      top: 4,
-                      right: 4,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: colorScheme.primary,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: const Text(
-                          'Yours',
-                          style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold),
-                        ),
-                      ),
-                    ),
-                  // Favorite badge on the cover (read-only indicator)
-                  if (widget.isFavorite && !widget.isCheckedOut)
-                    Positioned(
-                      top: 4,
-                      right: 4,
-                      child: Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          color: colorScheme.surface,
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.2),
-                              blurRadius: 4,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: Icon(Icons.star,
-                            color: Colors.amber.shade600, size: 16),
-                      ),
-                    ),
-                ],
-              ),
-
-              const SizedBox(width: 12),
-
-              // ── Book Info ─────────────────────────────────────────────────
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Title row with favorite button
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            widget.book.title,
-                            style: const TextStyle(
-                                fontSize: 16, fontWeight: FontWeight.bold),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        // ── Favourite Button ──────────────────────────────
-                        if (widget.onToggleFavorite != null)
-                          ScaleTransition(
-                            scale: _scaleAnim,
-                            child: SizedBox(
-                              width: 36,
-                              height: 36,
-                              child: _isProcessing
-                                  ? Padding(
-                                      padding: const EdgeInsets.all(8),
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: colorScheme.primary,
-                                      ),
-                                    )
-                                  : IconButton(
-                                      padding: EdgeInsets.zero,
-                                      constraints: const BoxConstraints(),
-                                      icon: AnimatedSwitcher(
-                                        duration:
-                                            const Duration(milliseconds: 200),
-                                        transitionBuilder: (child, anim) =>
-                                            ScaleTransition(
-                                                scale: anim, child: child),
-                                        child: Icon(
-                                          widget.isFavorite
-                                              ? Icons.star
-                                              : Icons.star_border,
-                                          key: ValueKey(widget.isFavorite),
-                                          color: widget.isFavorite
-                                              ? Colors.amber.shade600
-                                              : colorScheme.onSurface
-                                                  .withValues(alpha: 0.4),
-                                          size: 22,
-                                        ),
-                                      ),
-                                      tooltip: widget.isFavorite
-                                          ? 'Remove from favorites'
-                                          : 'Add to favorites',
-                                      onPressed: _handleFavoriteTap,
-                                    ),
-                            ),
-                          ),
-                        // ─────────────────────────────────────────────────
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      widget.book.author,
-                      style: TextStyle(
-                          color: colorScheme.onSurface.withValues(alpha: 0.6)),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        border: Border.all(
-                            color:
-                                colorScheme.outline.withValues(alpha: 0.4)),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(widget.book.category,
-                          style: const TextStyle(fontSize: 12),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis),
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(Icons.star,
-                                color: Colors.amber, size: 16),
-                            const SizedBox(width: 4),
-                            Text(widget.book.rating.toString(),
-                                style: const TextStyle(fontSize: 14)),
-                          ],
-                        ),
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.book,
-                              size: 16,
-                              color: widget.book.isAvailable
-                                  ? colorScheme.onSurface
-                                      .withValues(alpha: 0.6)
-                                  : colorScheme.error,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              '${widget.book.availableCopies}/${widget.book.totalCopies}',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: widget.book.isAvailable
-                                    ? colorScheme.onSurface
-                                        .withValues(alpha: 0.6)
-                                    : colorScheme.error,
+                    // Favorite badge on the cover (read-only indicator)
+                    if (widget.isFavorite && !widget.isCheckedOut)
+                      Positioned(
+                        top: -4,
+                        left: -4,
+                        child: Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: Colors.amber.shade500,
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.2),
+                                blurRadius: 4,
+                                offset: const Offset(0, 2),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
+                          child: const Icon(Icons.star,
+                              color: Colors.white, size: 12),
                         ),
-                      ],
-                    ),
+                      ),
                   ],
                 ),
-              ),
-            ],
+
+                const SizedBox(width: 16),
+
+                // ── Book Info ─────────────────────────────────────────────────
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Title row with favorite button
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              widget.book.title,
+                              style: TextStyle(
+                                fontSize: 15, 
+                                fontWeight: FontWeight.bold,
+                                color: colorScheme.onSurface,
+                                letterSpacing: -0.3,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          // ── Favourite Button ──────────────────────────────
+                          if (widget.onToggleFavorite != null)
+                            ScaleTransition(
+                              scale: _scaleAnim,
+                              child: SizedBox(
+                                width: 32,
+                                height: 32,
+                                child: _isProcessing
+                                    ? Padding(
+                                        padding: const EdgeInsets.all(8),
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: colorScheme.primary,
+                                        ),
+                                      )
+                                    : IconButton(
+                                        padding: EdgeInsets.zero,
+                                        constraints: const BoxConstraints(),
+                                        icon: AnimatedSwitcher(
+                                          duration:
+                                              const Duration(milliseconds: 200),
+                                          transitionBuilder: (child, anim) =>
+                                              ScaleTransition(
+                                                  scale: anim, child: child),
+                                          child: Icon(
+                                            widget.isFavorite
+                                                ? Icons.star_rounded
+                                                : Icons.star_outline_rounded,
+                                            key: ValueKey(widget.isFavorite),
+                                            color: widget.isFavorite
+                                                ? Colors.amber.shade600
+                                                : colorScheme.onSurface
+                                                    .withOpacity(0.4),
+                                            size: 24,
+                                          ),
+                                        ),
+                                        tooltip: widget.isFavorite
+                                            ? 'Remove from favorites'
+                                            : 'Add to favorites',
+                                        onPressed: _handleFavoriteTap,
+                                      ),
+                              ),
+                            ),
+                          // ─────────────────────────────────────────────────
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        widget.book.author,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          color: colorScheme.onSurface.withOpacity(0.6),
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 8),
+                      // Category Chip
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: colorScheme.primary.withOpacity(0.08),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          widget.book.category,
+                          style: TextStyle(
+                            fontSize: 11, 
+                            fontWeight: FontWeight.bold,
+                            color: colorScheme.primary,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(Icons.star_rounded,
+                                  color: Colors.amber.shade600, size: 18),
+                              const SizedBox(width: 4),
+                              Text(
+                                widget.book.rating.toStringAsFixed(1),
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: colorScheme.onSurface,
+                                ),
+                              ),
+                            ],
+                          ),
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.menu_book_rounded,
+                                size: 16,
+                                color: widget.book.isAvailable
+                                    ? colorScheme.onSurface.withOpacity(0.5)
+                                    : const Color(0xFFEF4444),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                '${widget.book.availableCopies} / ${widget.book.totalCopies} av.',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: widget.book.isAvailable
+                                      ? colorScheme.onSurface.withOpacity(0.6)
+                                      : const Color(0xFFEF4444),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

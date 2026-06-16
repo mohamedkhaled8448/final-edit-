@@ -5,6 +5,7 @@ import '../../providers/room_provider.dart';
 import '../../providers/user_provider.dart';
 import '../../widgets/room_card.dart';
 import '../../widgets/reservation_card.dart';
+import '../../core/locale/app_strings.dart';
 
 class RoomsTab extends StatefulWidget {
   const RoomsTab({super.key});
@@ -63,7 +64,7 @@ class _RoomsTabState extends State<RoomsTab> with SingleTickerProviderStateMixin
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (bottomSheetContext) {
         return _ReservationPickerSheet(
@@ -101,15 +102,41 @@ class _RoomsTabState extends State<RoomsTab> with SingleTickerProviderStateMixin
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Study Rooms'),
-        bottom: TabBar(
-          controller: _tabController,
-          tabs: const [
-            Tab(text: 'Available Rooms'),
-            Tab(text: 'My Reservations'),
-          ],
+        title: Text(
+          S.of(context).studyRooms,
+          style: const TextStyle(fontWeight: FontWeight.w800, letterSpacing: -0.5),
+        ),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(48),
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF151B2C) : const Color(0xFFEEF2F6),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: TabBar(
+              controller: _tabController,
+              indicator: BoxDecoration(
+                borderRadius: BorderRadius.circular(8),
+                color: colorScheme.primary,
+              ),
+              labelColor: Colors.white,
+              unselectedLabelColor: colorScheme.onSurface.withOpacity(0.6),
+              indicatorSize: TabBarIndicatorSize.tab,
+              dividerColor: Colors.transparent,
+              labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+              unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+              tabs: [
+                Tab(text: S.of(context).availableRooms),
+                Tab(text: S.of(context).myReservations),
+              ],
+            ),
+          ),
         ),
       ),
       body: TabBarView(
@@ -125,12 +152,10 @@ class _RoomsTabState extends State<RoomsTab> with SingleTickerProviderStateMixin
   Widget _buildRoomsList() {
     return Consumer<RoomProvider>(
       builder: (context, provider, child) {
-        // Show spinner while loading
         if (provider.isLoading && provider.rooms.isEmpty) {
           return const Center(child: CircularProgressIndicator());
         }
 
-        // Show error with retry if load failed
         if (provider.error != null && provider.rooms.isEmpty) {
           return Center(
             child: Column(
@@ -139,14 +164,15 @@ class _RoomsTabState extends State<RoomsTab> with SingleTickerProviderStateMixin
                 Icon(
                   Icons.wifi_off_rounded,
                   size: 64,
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.3),
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  'Failed to load rooms',
+                  S.of(context).failedLoadRooms,
                   style: TextStyle(
                     fontSize: 16,
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                    fontWeight: FontWeight.bold,
+                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -155,14 +181,14 @@ class _RoomsTabState extends State<RoomsTab> with SingleTickerProviderStateMixin
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 12,
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
+                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.4),
                   ),
                 ),
                 const SizedBox(height: 16),
                 ElevatedButton.icon(
                   onPressed: () => provider.fetchRooms(),
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Retry'),
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: Text(S.of(context).retry),
                 ),
               ],
             ),
@@ -172,12 +198,25 @@ class _RoomsTabState extends State<RoomsTab> with SingleTickerProviderStateMixin
         final rooms = provider.rooms;
 
         if (rooms.isEmpty) {
-          return const Center(child: Text('No rooms available at the moment.'));
+          return Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.meeting_room_outlined, size: 64, color: Theme.of(context).colorScheme.onSurface.withOpacity(0.3)),
+                const SizedBox(height: 16),
+                Text(
+                  S.of(context).noRooms,
+                  style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.55), fontWeight: FontWeight.bold),
+                ),
+              ],
+            ),
+          );
         }
 
         return RefreshIndicator(
           onRefresh: () => provider.fetchRooms(),
           child: ListView.builder(
+            physics: const BouncingScrollPhysics(),
             padding: const EdgeInsets.symmetric(vertical: 8),
             itemCount: rooms.length,
             itemBuilder: (context, index) {
@@ -217,23 +256,24 @@ class _RoomsTabState extends State<RoomsTab> with SingleTickerProviderStateMixin
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(
-                  Icons.event_busy,
+                  Icons.event_busy_rounded,
                   size: 64,
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.3),
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  'No reservations',
+                  S.of(context).noReservations,
                   style: TextStyle(
                     fontSize: 16,
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                    fontWeight: FontWeight.bold,
+                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
                   ),
                 ),
                 const SizedBox(height: 16),
                 ElevatedButton.icon(
                   onPressed: () => roomProvider.fetchMyBookings(), 
-                  icon: const Icon(Icons.refresh), 
-                  label: const Text('Refresh'),
+                  icon: const Icon(Icons.refresh_rounded), 
+                  label: Text(S.of(context).refresh),
                 ),
               ],
             ),
@@ -243,6 +283,7 @@ class _RoomsTabState extends State<RoomsTab> with SingleTickerProviderStateMixin
         return RefreshIndicator(
           onRefresh: () => roomProvider.fetchMyBookings(),
           child: ListView.builder(
+            physics: const BouncingScrollPhysics(),
             padding: const EdgeInsets.symmetric(vertical: 8),
             itemCount: userBookings.length,
             itemBuilder: (context, index) {
@@ -275,32 +316,65 @@ class _ReservationPickerSheetState extends State<_ReservationPickerSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    final colorScheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF0F172A) : Colors.white,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      ),
       padding: EdgeInsets.only(
-        left: 16.0,
-        right: 16.0,
-        top: 24.0,
+        left: 20.0,
+        right: 20.0,
+        top: 12.0,
         bottom: MediaQuery.of(context).viewInsets.bottom + 24.0,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Drag handle
+          Center(
+            child: Container(
+              margin: const EdgeInsets.only(bottom: 20),
+              width: 44,
+              height: 4,
+              decoration: BoxDecoration(
+                color: colorScheme.onSurface.withOpacity(0.15),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
           Text(
-            'Reserve ${widget.room.name}',
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            S.of(context).reserveRoom(widget.room.name),
+            style: TextStyle(
+              fontSize: 18, 
+              fontWeight: FontWeight.bold,
+              color: colorScheme.onSurface,
+              letterSpacing: -0.5,
+            ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
           ListTile(
-            title: const Text('Date'),
-            subtitle: Text(_selectedDate == null 
-              ? 'Select a date' 
-              : '${_selectedDate!.year}-${_selectedDate!.month.toString().padLeft(2, '0')}-${_selectedDate!.day.toString().padLeft(2, '0')}'),
-            trailing: const Icon(Icons.calendar_today),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-            tileColor: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+            title: Text(
+              S.of(context).date,
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: colorScheme.onSurface.withOpacity(0.5)),
+            ),
+            subtitle: Text(
+              _selectedDate == null 
+                ? S.of(context).selectDate
+                : '${_selectedDate!.year}-${_selectedDate!.month.toString().padLeft(2, '0')}-${_selectedDate!.day.toString().padLeft(2, '0')}',
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: colorScheme.onSurface),
+            ),
+            trailing: Icon(Icons.calendar_today_rounded, size: 18, color: colorScheme.primary),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(color: isDark ? const Color(0xFF2E3856) : const Color(0xFFE2E8F0)),
+            ),
+            tileColor: isDark ? const Color(0xFF1E2640) : const Color(0xFFF8FAFC),
             onTap: () async {
               final date = await showDatePicker(
                 context: context,
@@ -313,13 +387,22 @@ class _ReservationPickerSheetState extends State<_ReservationPickerSheet> {
               }
             },
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           ListTile(
-            title: const Text('Start Time'),
-            subtitle: Text(_startTime == null ? 'Select start time' : _startTime!.format(context)),
-            trailing: const Icon(Icons.access_time),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-            tileColor: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+            title: Text(
+              S.of(context).startTime,
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: colorScheme.onSurface.withOpacity(0.5)),
+            ),
+            subtitle: Text(
+              _startTime == null ? S.of(context).selectStartTime : _startTime!.format(context),
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: colorScheme.onSurface),
+            ),
+            trailing: Icon(Icons.access_time_rounded, size: 18, color: colorScheme.primary),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(color: isDark ? const Color(0xFF2E3856) : const Color(0xFFE2E8F0)),
+            ),
+            tileColor: isDark ? const Color(0xFF1E2640) : const Color(0xFFF8FAFC),
             onTap: () async {
               final time = await showTimePicker(
                 context: context,
@@ -330,13 +413,22 @@ class _ReservationPickerSheetState extends State<_ReservationPickerSheet> {
               }
             },
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           ListTile(
-            title: const Text('End Time'),
-            subtitle: Text(_endTime == null ? 'Select end time' : _endTime!.format(context)),
-            trailing: const Icon(Icons.access_time),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-            tileColor: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+            title: Text(
+              S.of(context).endTime,
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: colorScheme.onSurface.withOpacity(0.5)),
+            ),
+            subtitle: Text(
+              _endTime == null ? S.of(context).selectEndTime : _endTime!.format(context),
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: colorScheme.onSurface),
+            ),
+            trailing: Icon(Icons.access_time_rounded, size: 18, color: colorScheme.primary),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(color: isDark ? const Color(0xFF2E3856) : const Color(0xFFE2E8F0)),
+            ),
+            tileColor: isDark ? const Color(0xFF1E2640) : const Color(0xFFF8FAFC),
             onTap: () async {
               final time = await showTimePicker(
                 context: context,
@@ -348,63 +440,68 @@ class _ReservationPickerSheetState extends State<_ReservationPickerSheet> {
             },
           ),
           const SizedBox(height: 24),
-          ElevatedButton(
-            onPressed: (_selectedDate != null && _startTime != null && _endTime != null)
-                ? () async {
-                    try {
-                      final startDateTime = DateTime(
-                        _selectedDate!.year,
-                        _selectedDate!.month,
-                        _selectedDate!.day,
-                        _startTime!.hour,
-                        _startTime!.minute,
-                      );
-                      final endDateTime = DateTime(
-                        _selectedDate!.year,
-                        _selectedDate!.month,
-                        _selectedDate!.day,
-                        _endTime!.hour,
-                        _endTime!.minute,
-                      );
-
-                      final userProvider = Provider.of<UserProvider>(context, listen: false);
-                      final user = userProvider.currentUser;
-                      if (user == null) return;
-
-                      await Provider.of<RoomProvider>(context, listen: false).bookRoom(
-                        roomId: widget.room.id,
-                        roomName: widget.room.name,
-                        userId: user.id,
-                        userName: user.firstName,
-                        startTime: startDateTime,
-                        endTime: endDateTime,
-                      );
-
-                      if (context.mounted) {
-                        Navigator.pop(context); // Close sheet
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text('${widget.room.name} has been reserved!'),
-                            behavior: SnackBarBehavior.floating,
-                          ),
+          SizedBox(
+            height: 50,
+            child: ElevatedButton(
+              onPressed: (_selectedDate != null && _startTime != null && _endTime != null)
+                  ? () async {
+                      try {
+                        final startDateTime = DateTime(
+                          _selectedDate!.year,
+                          _selectedDate!.month,
+                          _selectedDate!.day,
+                          _startTime!.hour,
+                          _startTime!.minute,
                         );
-                      }
-                    } catch (e) {
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: const Text('Failed to reserve room. Please try again.'),
-                            backgroundColor: Theme.of(context).colorScheme.error,
-                          ),
+                        final endDateTime = DateTime(
+                          _selectedDate!.year,
+                          _selectedDate!.month,
+                          _selectedDate!.day,
+                          _endTime!.hour,
+                          _endTime!.minute,
                         );
+  
+                        final userProvider = Provider.of<UserProvider>(context, listen: false);
+                        final user = userProvider.currentUser;
+                        if (user == null) return;
+  
+                        await Provider.of<RoomProvider>(context, listen: false).bookRoom(
+                          roomId: widget.room.id,
+                          roomName: widget.room.name,
+                          userId: user.id,
+                          userName: user.firstName,
+                          startTime: startDateTime,
+                          endTime: endDateTime,
+                        );
+  
+                        if (context.mounted) {
+                          Navigator.pop(context); // Close sheet
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('${widget.room.name} has been reserved!'),
+                              behavior: SnackBarBehavior.floating,
+                            ),
+                          );
+                        }
+                      } catch (e) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: const Text('Failed to reserve room. Please try again.'),
+                              backgroundColor: Theme.of(context).colorScheme.error,
+                            ),
+                          );
+                        }
                       }
                     }
-                  }
-                : null,
-            style: ElevatedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 16),
+                  : null,
+              style: ElevatedButton.styleFrom(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: Text(S.of(context).confirmBooking, style: const TextStyle(fontWeight: FontWeight.bold)),
             ),
-            child: const Text('Confirm Booking'),
           ),
         ],
       ),

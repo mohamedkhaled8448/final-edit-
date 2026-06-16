@@ -10,14 +10,19 @@ class ReviewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final timeAgo = _formatTimeAgo(review.createdAt);
 
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest.withOpacity(0.4),
-        borderRadius: BorderRadius.circular(12),
+        color: isDark ? const Color(0xFF1E2640) : const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: isDark ? const Color(0xFF2E3856) : const Color(0xFFE2E8F0),
+          width: 0.8,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -26,8 +31,8 @@ class ReviewCard extends StatelessWidget {
           Row(
             children: [
               CircleAvatar(
-                radius: 16,
-                backgroundColor: colorScheme.primaryContainer,
+                radius: 18,
+                backgroundColor: colorScheme.primary.withOpacity(0.12),
                 child: Text(
                   review.userName.isNotEmpty
                       ? review.userName[0].toUpperCase()
@@ -35,20 +40,22 @@ class ReviewCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
-                    color: colorScheme.onPrimaryContainer,
+                    color: colorScheme.primary,
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       review.userName,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
                         fontSize: 14,
+                        color: colorScheme.onSurface,
+                        letterSpacing: -0.2,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -56,21 +63,24 @@ class ReviewCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Row(
                       children: [
-                        ...List.generate(5, (index) {
-                          return Icon(
-                            index < review.rating
-                                ? Icons.star
-                                : Icons.star_border,
-                            color: Colors.amber,
-                            size: 14,
-                          );
-                        }),
+                        Row(
+                          children: List.generate(5, (index) {
+                            return Icon(
+                              index < review.rating
+                                  ? Icons.star_rounded
+                                  : Icons.star_border_rounded,
+                              color: Colors.amber.shade600,
+                              size: 14,
+                            );
+                          }),
+                        ),
                         const SizedBox(width: 8),
                         Text(
                           timeAgo,
                           style: TextStyle(
-                            fontSize: 12,
-                            color: colorScheme.onSurface.withOpacity(0.5),
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                            color: colorScheme.onSurface.withOpacity(0.4),
                           ),
                         ),
                       ],
@@ -82,9 +92,9 @@ class ReviewCard extends StatelessWidget {
               if (onDelete != null)
                 IconButton(
                   icon: Icon(
-                    Icons.delete_outline,
-                    size: 20,
-                    color: colorScheme.error.withOpacity(0.7),
+                    Icons.delete_outline_rounded,
+                    size: 18,
+                    color: colorScheme.error.withOpacity(0.8),
                   ),
                   onPressed: onDelete,
                   tooltip: 'Delete review',
@@ -96,13 +106,17 @@ class ReviewCard extends StatelessWidget {
 
           // Comment
           if (review.comment.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Text(
-              review.comment,
-              style: TextStyle(
-                fontSize: 14,
-                height: 1.4,
-                color: colorScheme.onSurface.withOpacity(0.8),
+            const SizedBox(height: 10),
+            Padding(
+              padding: const EdgeInsets.only(left: 4),
+              child: Text(
+                review.comment,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  height: 1.5,
+                  fontWeight: FontWeight.w400,
+                  color: colorScheme.onSurface.withOpacity(0.85),
+                ),
               ),
             ),
           ],

@@ -210,7 +210,8 @@ class _OtpScreenState extends State<OtpScreen> {
   @override
   Widget build(BuildContext context) {
     final remaining = _remainingSeconds;
-    final scheme = Theme.of(context).colorScheme;
+    final colorScheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       appBar: AppBar(
@@ -218,79 +219,139 @@ class _OtpScreenState extends State<OtpScreen> {
             ? 'Activate your account'
             : 'Password reset'),
       ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: 20),
-              Icon(Icons.mark_email_read_outlined,
-                  size: 72, color: scheme.primary),
-              const SizedBox(height: 16),
-              Text(
-                'Enter the 4-digit code',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.headlineSmall,
+      body: Stack(
+        children: [
+          // Background blobs
+          Positioned(
+            top: -100,
+            right: -100,
+            child: Container(
+              width: 300,
+              height: 300,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: colorScheme.primary.withOpacity(0.06),
               ),
-              const SizedBox(height: 8),
-              if (_infoMessage != null)
-                Text(
-                  _infoMessage!,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: scheme.onSurface.withValues(alpha: 0.7)),
-                ),
-              const SizedBox(height: 32),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(_codeLength, (i) => _OtpCell(
-                      controller: _controllers[i],
-                      focusNode: _focusNodes[i],
-                      onChanged: (v) => _onDigitChanged(i, v),
-                    )),
-              ),
-              const SizedBox(height: 24),
-              SizedBox(
-                height: 52,
-                child: ElevatedButton(
-                  onPressed: (_verifying || _enteredCode.length != _codeLength)
-                      ? null
-                      : _verify,
-                  child: _verifying
-                      ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Text('Verify', style: TextStyle(fontSize: 16)),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+            ),
+          ),
+          SafeArea(
+            child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    remaining > 0
-                        ? 'Resend available in ${_formatCountdown(remaining)}'
-                        : 'Didn\'t get the code?',
-                    style: TextStyle(color: scheme.onSurface.withValues(alpha: 0.6)),
+                  const SizedBox(height: 20),
+                  Center(
+                    child: Container(
+                      width: 90,
+                      height: 90,
+                      decoration: BoxDecoration(
+                        color: colorScheme.primary.withOpacity(0.08),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.mark_email_read_outlined,
+                        size: 44,
+                        color: colorScheme.primary,
+                      ),
+                    ),
                   ),
-                  const SizedBox(width: 6),
-                  TextButton(
-                    onPressed: (remaining > 0 || _resending) ? null : _resend,
-                    child: _resending
-                        ? const SizedBox(
-                            height: 14,
-                            width: 14,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Text('Resend'),
+                  const SizedBox(height: 28),
+                  Text(
+                    'Enter Verification Code',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w900,
+                      color: colorScheme.onSurface,
+                      letterSpacing: -0.5,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  if (_infoMessage != null)
+                    Text(
+                      _infoMessage!,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: colorScheme.onSurface.withOpacity(0.6),
+                        fontWeight: FontWeight.w500,
+                        height: 1.4,
+                      ),
+                    ),
+                  const SizedBox(height: 36),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: List.generate(_codeLength, (i) => _OtpCell(
+                          controller: _controllers[i],
+                          focusNode: _focusNodes[i],
+                          onChanged: (v) => _onDigitChanged(i, v),
+                        )),
+                  ),
+                  const SizedBox(height: 32),
+                  SizedBox(
+                    height: 52,
+                    child: ElevatedButton(
+                      onPressed: (_verifying || _enteredCode.length != _codeLength)
+                          ? null
+                          : _verify,
+                      style: ElevatedButton.styleFrom(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      child: _verifying
+                          ? SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                                color: isDark ? const Color(0xFF0F172A) : Colors.white,
+                              ),
+                            )
+                          : const Text('Verify Code', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        remaining > 0
+                            ? 'Resend code in ${_formatCountdown(remaining)}'
+                            : 'Didn\'t get the code?',
+                        style: TextStyle(
+                          color: colorScheme.onSurface.withOpacity(0.55),
+                          fontWeight: FontWeight.w500,
+                          fontSize: 14,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      if (remaining == 0)
+                        TextButton(
+                          onPressed: _resending ? null : _resend,
+                          child: _resending
+                              ? const SizedBox(
+                                  height: 14,
+                                  width: 14,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : Text(
+                                  'Resend',
+                                  style: TextStyle(
+                                    color: colorScheme.primary,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                        ),
+                    ],
                   ),
                 ],
               ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -309,21 +370,43 @@ class _OtpCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 8),
       child: SizedBox(
-        width: 56,
+        width: 60,
+        height: 60,
         child: TextField(
           controller: controller,
           focusNode: focusNode,
           keyboardType: TextInputType.number,
           textAlign: TextAlign.center,
           maxLength: 1,
-          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600),
+          style: TextStyle(
+            fontSize: 22, 
+            fontWeight: FontWeight.bold,
+            color: colorScheme.onSurface,
+          ),
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             counterText: '',
-            border: OutlineInputBorder(),
+            filled: true,
+            fillColor: isDark ? const Color(0xFF1E2640) : const Color(0xFFF1F5F9),
+            contentPadding: EdgeInsets.zero,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide.none,
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide.none,
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: colorScheme.primary, width: 2),
+            ),
           ),
           onChanged: onChanged,
         ),
